@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\PrinterController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -30,4 +31,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/documents/{document}', [DocumentController::class, 'show']);
     Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
     Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
+
+    // Printer routes
+    Route::post('/documents/{document}/print', [PrinterController::class, 'sendDocument']);
+    Route::get('/documents/{document}/logs', [PrinterController::class, 'getLogs']);
 });
