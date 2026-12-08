@@ -125,6 +125,10 @@ export class LoginComponent {
 
     isLoading = false;
 
+    constructor() {
+        console.log('✅ LoginComponent initialized');
+    }
+
     loginForm = this.fb.group({
         email: ['', [Validators.required, Validators.email]],
         password: ['', [Validators.required]]

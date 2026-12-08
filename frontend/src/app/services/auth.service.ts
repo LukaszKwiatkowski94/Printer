@@ -15,7 +15,8 @@ export class AuthService {
     public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
 
     constructor(private http: HttpClient) {
-        this.checkAuth();
+        // Don't block rendering - check auth when needed
+        // this.checkAuth();
     }
 
     /**
@@ -104,8 +105,11 @@ export class AuthService {
         const token = this.getToken();
         if (token) {
             this.isAuthenticatedSubject.next(true);
-            // Optionally fetch user info
-            this.me().subscribe();
+            // Fetch user info but don't block rendering
+            this.me().subscribe({
+                next: (response) => this.userSubject.next(response.user),
+                error: () => this.clearToken()
+            });
         }
     }
 }
