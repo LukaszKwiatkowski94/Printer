@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DocumentLog extends Model
 {
+    // Don't use timestamps for this model (we only have created_at)
+    public $timestamps = false;
+
     /**
      * The attributes that are mass assignable.
      *
