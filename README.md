@@ -7,7 +7,7 @@ konieczności ręcznego wysyłania wiadomości z załącznikiem.
 
 ## Aktualny stan
 
-**✅ FAZY 1-5 UKOŃCZONE:**
+**✅ FAZY 1-6 UKOŃCZONE:**
 
 **Backend (Fazy 1-4):**
 - ✅ Faza 1: Infrastruktura & MySQL + SQL scripts
@@ -15,15 +15,17 @@ konieczności ręcznego wysyłania wiadomości z załącznikiem.
 - ✅ Faza 3: API Zarządzania dokumentami (CRUD, upload, download)
 - ✅ Faza 4: Email integration (wysyłanie do drukarki HP)
 
-**Frontend (Faza 5):**
+**Frontend (Fazy 5-6):**
 - ✅ Faza 5: Architektura Angular + Material + Routing + Services
-  - Angular Material v21 installed
-  - TypeScript modele i serwisy
-  - HTTP Interceptor + Auth Guard
-  - Lazy-loaded routing
-  - Placeholder komponenty do Phase 6
+- ✅ Faza 6: Material UI Components (wszystkie komponenty z pełną funkcjonalnością)
+  - LoginComponent - Material form z walidacją
+  - RegisterComponent - Rejestracja nowych użytkowników
+  - DashboardComponent - Material toolbar + sidenav
+  - DocumentListComponent - Material table
+  - DocumentUploadComponent - Drag & drop upload
+  - DocumentPreviewComponent - Szczegóły dokumentu + historia
 
-**Następnie: Faza 6** - Komponenty Material UI z całą funkcjonalnością
+**Następnie: Faza 7** - Integracja E2E & Testing
 
 Backend API ready na `http://localhost:8000/api`  
 Frontend ready na `http://localhost:4200`
@@ -114,7 +116,7 @@ kontenery, zamknij środowisko Dev Container w VS Code.
 | 3 | ✅ | Backend API - Zarządzanie dokumentami |
 | 4 | ✅ | Backend API - Email do drukarki HP |
 | 5 | ✅ | Frontend - Architektura & Material Setup |
-| 6 | 🔄 | Frontend - Komponenty Material UI |
+| 6 | ✅ | Frontend - Material UI Components |
 | 7 | ⏳ | Integracja End-to-End & Testing |
 
 ## API Endpoints (Ready)
