@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DocumentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -16,9 +17,17 @@ Route::prefix('auth')->group(function () {
     });
 });
 
-// Protected API routes (placeholder for future endpoints)
+// Protected API routes - Documents
 Route::middleware('auth:sanctum')->group(function () {
+    // User profile
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
+
+    // Documents CRUD
+    Route::get('/documents', [DocumentController::class, 'index']);
+    Route::post('/documents', [DocumentController::class, 'store']);
+    Route::get('/documents/{document}', [DocumentController::class, 'show']);
+    Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
+    Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
 });

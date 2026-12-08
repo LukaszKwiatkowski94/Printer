@@ -47,4 +47,12 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    /**
+     * Get the documents for this user.
+     */
+    public function documents()
+    {
+        return $this->hasMany(Document::class);
+    }
 }
