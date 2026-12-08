@@ -1,0 +1,111 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { AuthResponse, LoginRequest, RegisterRequest, User } from '../models/auth.model';
+
+@Injectable({
+    providedIn: 'root'
+})
+export class AuthService {
+    private apiUrl = 'http://localhost:8000/api';
+    private userSubject = new BehaviorSubject<User | null>(null);
+    public user$ = this.userSubject.asObservable();
+
+    private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
+    public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
+
+    constructor(private http: HttpClient) {
+        this.checkAuth();
+    }
+
+    /**
+     * Register new user
+     */
+    register(data: RegisterRequest): Observable<AuthResponse> {
+        return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, data).pipe(
+            tap((response) => {
+                this.setToken(response.token);
+                this.userSubject.next(response.user);
+                this.isAuthenticatedSubject.next(true);
+            })
+        );
+    }
+
+    /**
+     * Login user
+     */
+    login(data: LoginRequest): Observable<AuthResponse> {
+        return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, data).pipe(
+            tap((response) => {
+                this.setToken(response.token);
+                this.userSubject.next(response.user);
+                this.isAuthenticatedSubject.next(true);
+            })
+        );
+    }
+
+    /**
+     * Get current authenticated user
+     */
+    me(): Observable<{ user: User }> {
+        return this.http.get<{ user: User }>(`${this.apiUrl}/auth/me`).pipe(
+            tap((response) => {
+                this.userSubject.next(response.user);
+                this.isAuthenticatedSubject.next(true);
+            })
+        );
+    }
+
+    /**
+     * Logout user
+     */
+    logout(): Observable<{ message: string }> {
+        return this.http.post<{ message: string }>(`${this.apiUrl}/auth/logout`, {}).pipe(
+            tap(() => {
+                this.clearToken();
+                this.userSubject.next(null);
+                this.isAuthenticatedSubject.next(false);
+            })
+        );
+    }
+
+    /**
+     * Store token in localStorage
+     */
+    private setToken(token: string): void {
+        localStorage.setItem('auth_token', token);
+    }
+
+    /**
+     * Get token from localStorage
+     */
+    getToken(): string | null {
+        return localStorage.getItem('auth_token');
+    }
+
+    /**
+     * Clear token from localStorage
+     */
+    private clearToken(): void {
+        localStorage.removeItem('auth_token');
+    }
+
+    /**
+     * Check if user is authenticated
+     */
+    isAuthenticated(): boolean {
+        return !!this.getToken();
+    }
+
+    /**
+     * Check authentication on service initialization
+     */
+    private checkAuth(): void {
+        const token = this.getToken();
+        if (token) {
+            this.isAuthenticatedSubject.next(true);
+            // Optionally fetch user info
+            this.me().subscribe();
+        }
+    }
+}
