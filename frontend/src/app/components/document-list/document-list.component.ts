@@ -1,10 +1,249 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { MatTableModule } from '@angular/material/table';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink, Router } from '@angular/router';
+import { DocumentService } from '../../services/document.service';
+import { Document } from '../../models/document.model';
 
 @Component({
     selector: 'app-document-list',
     standalone: true,
-    template: '<div>Document List Component (Phase 6)</div>',
-    styleUrls: []
+    imports: [
+        CommonModule,
+        MatTableModule,
+        MatButtonModule,
+        MatIconModule,
+        MatProgressSpinnerModule,
+        MatSnackBarModule,
+        MatChipsModule,
+        MatPaginatorModule,
+        MatTooltipModule,
+        RouterLink
+    ],
+    template: `
+    <div class="document-list-container">
+      <div class="list-header">
+        <h2>Moje dokumenty</h2>
+        <button mat-raised-button color="primary" routerLink="/dashboard/documents/upload">
+          <mat-icon>upload</mat-icon>
+          Prześlij nowy dokument
+        </button>
+      </div>
+
+      <div *ngIf="isLoading" class="loading">
+        <mat-spinner diameter="50"></mat-spinner>
+      </div>
+
+      <table mat-table [dataSource]="documents" class="documents-table" *ngIf="!isLoading && documents.length > 0">
+        <ng-container matColumnDef="filename">
+          <th mat-header-cell *matHeaderCellDef>Plik</th>
+          <td mat-cell *matCellDef="let element">
+            {{ element.filename }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let element">
+            <mat-chip [ngClass]="'status-' + element.status">
+              {{ getStatusLabel(element.status) }}
+            </mat-chip>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="created_at">
+          <th mat-header-cell *matHeaderCellDef>Data</th>
+          <td mat-cell *matCellDef="let element">
+            {{ element.created_at | date: 'medium' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Akcje</th>
+          <td mat-cell *matCellDef="let element">
+            <button mat-icon-button matTooltip="Podgląd" (click)="onPreview(element)">
+              <mat-icon>visibility</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Pobierz" (click)="onDownload(element)">
+              <mat-icon>download</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Wydrukuj" color="primary" 
+                    (click)="onPrint(element)" [disabled]="element.status === 'completed'">
+              <mat-icon>print</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Usuń" color="warn" (click)="onDelete(element)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row"></tr>
+      </table>
+
+      <div *ngIf="!isLoading && documents.length === 0" class="empty-state">
+        <mat-icon>description</mat-icon>
+        <p>Brak dokumentów. Prześlij swój pierwszy dokument.</p>
+        <button mat-raised-button color="primary" routerLink="/dashboard/documents/upload">
+          Prześlij dokument
+        </button>
+      </div>
+    </div>
+  `,
+    styles: [`
+    .document-list-container {
+      padding: 24px;
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .list-header h2 {
+      margin: 0;
+      flex: 1;
+    }
+
+    .documents-table {
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    .table-row:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+
+    .status-uploaded {
+      background-color: #e3f2fd;
+      color: #1976d2;
+    }
+
+    .status-completed {
+      background-color: #e8f5e9;
+      color: #388e3c;
+    }
+
+    .status-failed {
+      background-color: #ffebee;
+      color: #c62828;
+    }
+
+    mat-chip {
+      font-size: 12px;
+    }
+
+    .loading {
+      display: flex;
+      justify-content: center;
+      padding: 48px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: #999;
+    }
+
+    .empty-state mat-icon {
+      font-size: 64px;
+      width: 64px;
+      height: 64px;
+      color: #ccc;
+      margin: 0 auto 16px;
+    }
+
+    .empty-state p {
+      margin: 0 0 24px 0;
+      font-size: 16px;
+    }
+
+    button[matTooltip] {
+      margin: 0 4px;
+    }
+  `]
 })
-export class DocumentListComponent {
+export class DocumentListComponent implements OnInit {
+    private documentService = inject(DocumentService);
+    private snackBar = inject(MatSnackBar);
+    private router = inject(Router);
+
+    documents: Document[] = [];
+    isLoading = true;
+    displayedColumns = ['filename', 'status', 'created_at', 'actions'];
+
+    ngOnInit(): void {
+        this.loadDocuments();
+    }
+
+    loadDocuments(): void {
+        this.isLoading = true;
+        this.documentService.getDocuments().subscribe({
+            next: (response) => {
+                this.documents = response.documents;
+                this.isLoading = false;
+            },
+            error: () => {
+                this.snackBar.open('Błąd ładowania dokumentów', 'Zamknij', { duration: 5000 });
+                this.isLoading = false;
+            }
+        });
+    }
+
+    getStatusLabel(status: string): string {
+        const labels: { [key: string]: string } = {
+            'uploaded': 'Przesłany',
+            'printing': 'Drukowanie',
+            'completed': 'Wydrukowany',
+            'failed': 'Błąd',
+            'deleted': 'Usunięty'
+        };
+        return labels[status] || status;
+    }
+
+    onPreview(document: Document): void {
+        this.router.navigate(['/dashboard/documents', document.id]);
+    }
+
+    onDownload(document: Document): void {
+        this.documentService.downloadDocument(document.id, document.filename);
+    }
+
+    onPrint(document: Document): void {
+        this.documentService.sendToPrinter(document.id).subscribe({
+            next: () => {
+                this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
+                this.loadDocuments();
+            },
+            error: (error) => {
+                const message = error.error?.error || 'Błąd wysyłania dokumentu';
+                this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+            }
+        });
+    }
+
+    onDelete(document: Document): void {
+        if (confirm('Czy na pewno chcesz usunąć ten dokument?')) {
+            this.documentService.deleteDocument(document.id).subscribe({
+                next: () => {
+                    this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
+                    this.loadDocuments();
+                },
+                error: () => {
+                    this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
+                }
+            });
+        }
+    }
 }
