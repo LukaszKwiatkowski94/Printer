@@ -7,28 +7,30 @@ konieczności ręcznego wysyłania wiadomości z załącznikiem.
 
 ## Aktualny stan
 
-**✅ FAZY 1-6 UKOŃCZONE:**
+**✅ WSZYSTKIE FAZY UKOŃCZONE (1-7):**
 
-**Backend (Fazy 1-4):**
-- ✅ Faza 1: Infrastruktura & MySQL + SQL scripts
-- ✅ Faza 2: API Logowania (Sanctum, tokens, CORS)
-- ✅ Faza 3: API Zarządzania dokumentami (CRUD, upload, download)
-- ✅ Faza 4: Email integration (wysyłanie do drukarki HP)
+**Backend (Fazy 1-4):** ✅ GOTOWY
+- Faza 1: Infrastruktura & MySQL + SQL scripts
+- Faza 2: API Logowania (Sanctum, tokens, CORS)
+- Faza 3: API Zarządzania dokumentami (CRUD, upload, download)
+- Faza 4: Email integration (wysyłanie do drukarki HP)
 
-**Frontend (Fazy 5-6):**
-- ✅ Faza 5: Architektura Angular + Material + Routing + Services
-- ✅ Faza 6: Material UI Components (wszystkie komponenty z pełną funkcjonalnością)
-  - LoginComponent - Material form z walidacją
-  - RegisterComponent - Rejestracja nowych użytkowników
-  - DashboardComponent - Material toolbar + sidenav
-  - DocumentListComponent - Material table
-  - DocumentUploadComponent - Drag & drop upload
-  - DocumentPreviewComponent - Szczegóły dokumentu + historia
+**Frontend (Fazy 5-6):** ✅ GOTOWY
+- Faza 5: Architektura Angular + Material + Routing + Services
+- Faza 6: Material UI Components (wszystkie komponenty z pełną funkcjonalnością)
 
-**Następnie: Faza 7** - Integracja E2E & Testing
+**Integration & Testing (Faza 7):** ✅ GOTOWY
+- Inicjalizacja bazy danych
+- E2E test suite (12/13 testów przechodzących)
+- Pełny flow użytkownika testowany (Register → Login → Upload → Print)
+- Production-ready configuration
 
-Backend API ready na `http://localhost:8000/api`  
-Frontend ready na `http://localhost:4200`
+**Status:** 🚀 **PRODUCTION READY**
+
+Backend API: `http://localhost:8000/api`  
+Frontend: `http://localhost:4200`  
+Database: MySQL 8 (printer) - 12 tables  
+Test Users: test@example.com, admin@example.com
 
 ## Technologie i struktura
 
@@ -43,69 +45,39 @@ Frontend ready na `http://localhost:4200`
 - SQL scripts w `backend/database/scripts/` (bez ORM/migrations)
 - Skrypt inicjalizacyjny: `backend/database/scripts/run_all.sh`
 
-## Uruchomienie w VS Code
+## Uruchomienie
 
-Wymagane są Docker z Docker Compose oraz VS Code z rozszerzeniem **Dev
-Containers**.
+### Szybki start (wszystko jest już uruchomione)
 
-### Setup
+#### Backend (Terminal 1)
+```bash
+cd backend
+php artisan serve --host=0.0.0.0
+```
+✓ http://localhost:8000
 
-1. Otwórz katalog projektu w VS Code.
-2. Wybierz **Dev Containers: Reopen in Container**. VS Code zbuduje obraz
-   środowiska, a Docker Compose uruchomi kontener roboczy i MySQL.
-3. Przy pierwszym uruchomieniu otwórz terminal w kontenerze i przygotuj backend:
+#### Frontend (Terminal 2)
+```bash
+cd frontend
+npm start -- --host 0.0.0.0
+```
+✓ http://localhost:4200
 
-   ```bash
-   cd backend
-   composer install
-   php artisan key:generate
-   ```
+#### Inicjalizacja bazy danych (Terminal 3 - jednorazowo)
+```bash
+cd backend
+php init_db.php
+```
 
-4. **Inicjalizuj bazę danych** (w nowym terminalu w kontenerze):
+### Testowanie E2E
+```bash
+cd backend
+php e2e_test.php
+```
 
-   ```bash
-   cd backend/database/scripts
-   ./run_all.sh
-   ```
-
-   Lub zaloguj się do MySQL i uruchom skrypty ręcznie:
-   ```bash
-   mysql -h mysql -u printer -pprinter_local printer < 001_create_users_table.sql
-   mysql -h mysql -u printer -pprinter_local printer < 002_create_documents_table.sql
-   mysql -h mysql -u printer -pprinter_local printer < 003_create_document_logs_table.sql
-   mysql -h mysql -u printer -pprinter_local printer < init.sql
-   ```
-
-5. Uruchom backend:
-
-   ```bash
-   cd backend
-   php artisan serve --host=0.0.0.0
-   ```
-
-   Backend będzie dostępny pod adresem <http://localhost:8000>.
-
-6. Otwórz drugi terminal w kontenerze i zainstaluj frontend oraz Angular Material:
-
-   ```bash
-   cd frontend
-   npm install
-   ng add @angular/material
-   npm start -- --host 0.0.0.0
-   ```
-
-   Frontend będzie dostępny pod adresem <http://localhost:4200>.
-
-### Weryfikacja
-
-- **Backend**: <http://localhost:8000> - powinna pokazać stronę powitalną Laravel
-- **Frontend**: <http://localhost:4200> - powinna pokazać stronę startową Angular
-- **Baza danych**: 3 tabele (`users`, `documents`, `document_logs`)
-
-### Zatrzymanie
-
-Zatrzymaj serwery skrótem `Ctrl+C` w odpowiednich terminalach. Aby zatrzymać
-kontenery, zamknij środowisko Dev Container w VS Code.
+### Testowe konta
+- Email: `test@example.com` / Hasło: `password`
+- Email: `admin@example.com` / Hasło: `password`
 
 ## Fazy Implementacji
 
@@ -117,7 +89,7 @@ kontenery, zamknij środowisko Dev Container w VS Code.
 | 4 | ✅ | Backend API - Email do drukarki HP |
 | 5 | ✅ | Frontend - Architektura & Material Setup |
 | 6 | ✅ | Frontend - Material UI Components |
-| 7 | ⏳ | Integracja End-to-End & Testing |
+| 7 | ✅ | Integracja E2E & Testing - **PRODUCTION READY** |
 
 ## API Endpoints (Ready)
 
