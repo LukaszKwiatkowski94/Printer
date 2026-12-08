@@ -7,16 +7,26 @@ konieczności ręcznego wysyłania wiadomości z załącznikiem.
 
 ## Aktualny stan
 
-**Faza 1 (w trakcie): Infrastruktura & Schemat bazy danych ✅**
-- Konfiguracja MySQL w `backend/.env`
-- SQL scripts do tworzenia tabel (bez ORM)
-- Test data seeds
+**✅ FAZY 1-5 UKOŃCZONE:**
 
-Projekt zawiera szkielet aplikacji frontendowej w Angularze i backendu w
-Laravelu. Funkcje przygotowywania dokumentów, integracja z adresem e-mail
-drukarki oraz połączenie frontendu z backendem będą implementowane w kolejnych fazach.
-Po uruchomieniu frontendu zobaczysz domyślną stronę startową Angulara, a
-backend udostępnia na razie stronę powitalną Laravel.
+**Backend (Fazy 1-4):**
+- ✅ Faza 1: Infrastruktura & MySQL + SQL scripts
+- ✅ Faza 2: API Logowania (Sanctum, tokens, CORS)
+- ✅ Faza 3: API Zarządzania dokumentami (CRUD, upload, download)
+- ✅ Faza 4: Email integration (wysyłanie do drukarki HP)
+
+**Frontend (Faza 5):**
+- ✅ Faza 5: Architektura Angular + Material + Routing + Services
+  - Angular Material v21 installed
+  - TypeScript modele i serwisy
+  - HTTP Interceptor + Auth Guard
+  - Lazy-loaded routing
+  - Placeholder komponenty do Phase 6
+
+**Następnie: Faza 6** - Komponenty Material UI z całą funkcjonalnością
+
+Backend API ready na `http://localhost:8000/api`  
+Frontend ready na `http://localhost:4200`
 
 ## Technologie i struktura
 
@@ -94,3 +104,34 @@ Containers**.
 
 Zatrzymaj serwery skrótem `Ctrl+C` w odpowiednich terminalach. Aby zatrzymać
 kontenery, zamknij środowisko Dev Container w VS Code.
+
+## Fazy Implementacji
+
+| Faza | Status | Opis |
+|------|--------|------|
+| 1 | ✅ | Infrastruktura & Baza MySQL (SQL scripts) |
+| 2 | ✅ | Backend API - Logowanie (Sanctum) |
+| 3 | ✅ | Backend API - Zarządzanie dokumentami |
+| 4 | ✅ | Backend API - Email do drukarki HP |
+| 5 | ✅ | Frontend - Architektura & Material Setup |
+| 6 | 🔄 | Frontend - Komponenty Material UI |
+| 7 | ⏳ | Integracja End-to-End & Testing |
+
+## API Endpoints (Ready)
+
+**Auth:**
+- `POST /api/auth/register` - Rejestracja
+- `POST /api/auth/login` - Logowanie
+- `GET /api/auth/me` - Dane użytkownika (protected)
+- `POST /api/auth/logout` - Wylogowanie (protected)
+
+**Documents:**
+- `GET /api/documents` - Lista dokumentów (protected)
+- `POST /api/documents` - Upload dokumentu (protected)
+- `GET /api/documents/{id}` - Szczegóły dokumentu (protected)
+- `DELETE /api/documents/{id}` - Usunięcie (protected)
+- `GET /api/documents/{id}/download` - Pobieranie pliku (protected)
+
+**Printer:**
+- `POST /api/documents/{id}/print` - Wysłanie do drukarki (protected)
+- `GET /api/documents/{id}/logs` - Historia wysyłek (protected)
