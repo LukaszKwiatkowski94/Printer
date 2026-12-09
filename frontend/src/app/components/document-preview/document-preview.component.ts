@@ -12,20 +12,20 @@ import { DocumentService } from '../../services/document.service';
 import { Document, DocumentLog } from '../../models/document.model';
 
 @Component({
-    selector: 'app-document-preview',
-    standalone: true,
-    imports: [
-        CommonModule,
-        RouterLink,
-        MatCardModule,
-        MatButtonModule,
-        MatIconModule,
-        MatProgressSpinnerModule,
-        MatListModule,
-        MatSnackBarModule,
-        MatChipsModule
-    ],
-    template: `
+  selector: 'app-document-preview',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink,
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatListModule,
+    MatSnackBarModule,
+    MatChipsModule
+  ],
+  template: `
     <div class="preview-container">
       <div class="back-button">
         <button mat-button routerLink="/dashboard/documents">
@@ -116,11 +116,13 @@ import { Document, DocumentLog } from '../../models/document.model';
       </div>
     </div>
   `,
-    styles: [`
+  styles: [`
     .preview-container {
-      padding: 24px;
+      padding: 24px 16px;
       max-width: 800px;
       margin: 0 auto;
+      width: 100%;
+      min-width: 0;
     }
 
     .back-button {
@@ -135,6 +137,11 @@ import { Document, DocumentLog } from '../../models/document.model';
 
     .document-info {
       padding: 24px;
+      min-width: 0;
+    }
+
+    .document-info mat-card-title {
+      overflow-wrap: anywhere;
     }
 
     .info-grid {
@@ -179,14 +186,16 @@ import { Document, DocumentLog } from '../../models/document.model';
       flex-wrap: wrap;
     }
 
-    button {
-      flex: 1;
-      min-width: 150px;
+    .actions button {
+      flex: 1 1 130px;
+      min-width: 0;
       height: 48px;
+      white-space: normal;
     }
 
     .logs-card {
       padding: 24px;
+      min-width: 0;
     }
 
     mat-list {
@@ -209,7 +218,7 @@ import { Document, DocumentLog } from '../../models/document.model';
       color: #c62828;
       font-size: 12px !important;
       white-space: pre-wrap;
-      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     .no-logs {
@@ -237,115 +246,139 @@ import { Document, DocumentLog } from '../../models/document.model';
       color: #ccc;
       margin: 0 auto 16px;
     }
+
+    @media (max-width: 600px) {
+      .preview-container {
+        padding: 12px;
+      }
+
+      .document-info,
+      .logs-card {
+        padding: 16px;
+      }
+
+      .info-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      .actions button {
+        width: 100%;
+      }
+    }
   `]
 })
 export class DocumentPreviewComponent implements OnInit {
-    private documentService = inject(DocumentService);
-    private route = inject(ActivatedRoute);
-    private router = inject(Router);
-    private snackBar = inject(MatSnackBar);
+  private documentService = inject(DocumentService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private snackBar = inject(MatSnackBar);
 
-    document: Document | null = null;
-    logs: DocumentLog[] = [];
-    isLoading = true;
+  document: Document | null = null;
+  logs: DocumentLog[] = [];
+  isLoading = true;
 
-    ngOnInit(): void {
-        const id = this.route.snapshot.paramMap.get('id');
-        if (id) {
-            this.loadDocument(Number(id));
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.loadDocument(Number(id));
+    }
+  }
+
+  loadDocument(id: number): void {
+    this.isLoading = true;
+    this.documentService.getDocument(id).subscribe({
+      next: (response) => {
+        this.document = response.document;
+        this.loadLogs(id);
+      },
+      error: () => {
+        this.snackBar.open('Błąd ładowania dokumentu', 'Zamknij', { duration: 5000 });
+        this.isLoading = false;
+      }
+    });
+  }
+
+  loadLogs(id: number): void {
+    this.documentService.getDocumentLogs(id).subscribe({
+      next: (response) => {
+        this.logs = response.logs;
+        this.isLoading = false;
+      },
+      error: () => {
+        this.isLoading = false;
+      }
+    });
+  }
+
+  getStatusLabel(status: string): string {
+    const labels: { [key: string]: string } = {
+      'uploaded': 'Przesłany',
+      'printing': 'Drukowanie',
+      'completed': 'Wydrukowany',
+      'failed': 'Błąd',
+      'deleted': 'Usunięty'
+    };
+    return labels[status] || status;
+  }
+
+  getLogStatus(status: string): string {
+    const statuses: { [key: string]: string } = {
+      'sent': 'Wysłany pomyślnie',
+      'failed': 'Błąd wysyłania',
+      'pending': 'Oczekuje'
+    };
+    return statuses[status] || status;
+  }
+
+  getLogIcon(status: string): string {
+    const icons: { [key: string]: string } = {
+      'sent': 'check_circle',
+      'failed': 'error',
+      'pending': 'schedule'
+    };
+    return icons[status] || 'info';
+  }
+
+  onDownload(): void {
+    if (this.document) {
+      this.documentService.downloadDocument(this.document.id, this.document.filename);
+    }
+  }
+
+  onPrint(): void {
+    if (this.document) {
+      this.documentService.sendToPrinter(this.document.id).subscribe({
+        next: () => {
+          this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
+          if (this.document) {
+            this.loadDocument(this.document.id);
+          }
+        },
+        error: (error) => {
+          const message = error.error?.error || 'Błąd wysyłania dokumentu';
+          this.snackBar.open(message, 'Zamknij', { duration: 5000 });
         }
+      });
     }
+  }
 
-    loadDocument(id: number): void {
-        this.isLoading = true;
-        this.documentService.getDocument(id).subscribe({
-            next: (response) => {
-                this.document = response.document;
-                this.loadLogs(id);
-            },
-            error: () => {
-                this.snackBar.open('Błąd ładowania dokumentu', 'Zamknij', { duration: 5000 });
-                this.isLoading = false;
-            }
-        });
-    }
-
-    loadLogs(id: number): void {
-        this.documentService.getDocumentLogs(id).subscribe({
-            next: (response) => {
-                this.logs = response.logs;
-                this.isLoading = false;
-            },
-            error: () => {
-                this.isLoading = false;
-            }
-        });
-    }
-
-    getStatusLabel(status: string): string {
-        const labels: { [key: string]: string } = {
-            'uploaded': 'Przesłany',
-            'printing': 'Drukowanie',
-            'completed': 'Wydrukowany',
-            'failed': 'Błąd',
-            'deleted': 'Usunięty'
-        };
-        return labels[status] || status;
-    }
-
-    getLogStatus(status: string): string {
-        const statuses: { [key: string]: string } = {
-            'sent': 'Wysłany pomyślnie',
-            'failed': 'Błąd wysyłania',
-            'pending': 'Oczekuje'
-        };
-        return statuses[status] || status;
-    }
-
-    getLogIcon(status: string): string {
-        const icons: { [key: string]: string } = {
-            'sent': 'check_circle',
-            'failed': 'error',
-            'pending': 'schedule'
-        };
-        return icons[status] || 'info';
-    }
-
-    onDownload(): void {
-        if (this.document) {
-            this.documentService.downloadDocument(this.document.id, this.document.filename);
+  onDelete(): void {
+    if (!this.document) return;
+    if (confirm('Czy na pewno chcesz usunąć ten dokument?')) {
+      this.documentService.deleteDocument(this.document.id).subscribe({
+        next: () => {
+          this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
+          this.router.navigate(['/dashboard/documents']);
+        },
+        error: () => {
+          this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
         }
+      });
     }
-
-    onPrint(): void {
-        if (this.document) {
-            this.documentService.sendToPrinter(this.document.id).subscribe({
-                next: () => {
-                    this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
-                    if (this.document) {
-                        this.loadDocument(this.document.id);
-                    }
-                },
-                error: (error) => {
-                    const message = error.error?.error || 'Błąd wysyłania dokumentu';
-                    this.snackBar.open(message, 'Zamknij', { duration: 5000 });
-                }
-            });
-        }
-    }
-
-    onDelete(): void {
-        if (!this.document) return;
-        if (confirm('Czy na pewno chcesz usunąć ten dokument?')) {
-            this.documentService.deleteDocument(this.document.id).subscribe({
-                next: () => {
-                    this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
-                    this.router.navigate(['/dashboard/documents']);
-                },
-                error: () => {
-                    this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
-                }
-            });
-        }
-    }
+  }
 }

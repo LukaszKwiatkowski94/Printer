@@ -2,13 +2,38 @@
 
 /* Import Material prebuilt theme */
 @import "@angular/material/prebuilt-themes/indigo-pink.css";
+@import "@fontsource/material-icons/index.css";
+
+.material-icons {
+    font-family: "Material Icons";
+    font-weight: normal;
+    font-style: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: "liga";
+    -webkit-font-feature-settings: "liga";
+    -webkit-font-smoothing: antialiased;
+}
 
 /* Global styles */
 html,
 body {
     height: 100%;
+    min-width: 320px;
     margin: 0;
     font-family: Roboto, "Helvetica Neue", sans-serif;
+}
+
+body {
+    overflow-x: hidden;
+}
+
+app-root {
+    display: block;
+    min-height: 100%;
 }
 
 * {

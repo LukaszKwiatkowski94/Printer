@@ -9,17 +9,17 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { DocumentService } from '../../services/document.service';
 
 @Component({
-    selector: 'app-document-upload',
-    standalone: true,
-    imports: [
-        CommonModule,
-        MatCardModule,
-        MatButtonModule,
-        MatIconModule,
-        MatProgressBarModule,
-        MatSnackBarModule
-    ],
-    template: `
+  selector: 'app-document-upload',
+  standalone: true,
+  imports: [
+    CommonModule,
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatSnackBarModule
+  ],
+  template: `
     <div class="upload-container">
       <mat-card class="upload-card">
         <mat-card-header>
@@ -72,11 +72,13 @@ import { DocumentService } from '../../services/document.service';
       </mat-card>
     </div>
   `,
-    styles: [`
+  styles: [`
     .upload-container {
-      padding: 24px;
+      padding: 24px 16px;
       max-width: 600px;
       margin: 0 auto;
+      width: 100%;
+      min-width: 0;
     }
 
     .upload-card {
@@ -141,12 +143,14 @@ import { DocumentService } from '../../services/document.service';
 
     .file-details {
       flex: 1;
+      min-width: 0;
     }
 
     .file-name {
       margin: 0;
       font-weight: 500;
       color: #333;
+      overflow-wrap: anywhere;
     }
 
     .file-size {
@@ -167,6 +171,7 @@ import { DocumentService } from '../../services/document.service';
 
     .actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 12px;
       margin-top: 24px;
     }
@@ -175,85 +180,104 @@ import { DocumentService } from '../../services/document.service';
       flex: 1;
       height: 48px;
     }
+
+    @media (max-width: 600px) {
+      .upload-container {
+        padding: 12px;
+      }
+
+      .upload-card {
+        padding: 16px;
+      }
+
+      .upload-area {
+        padding: 32px 16px;
+      }
+
+      .file-info {
+        gap: 12px;
+        padding: 12px;
+      }
+    }
   `]
 })
 export class DocumentUploadComponent {
-    private documentService = inject(DocumentService);
-    private snackBar = inject(MatSnackBar);
-    private router = inject(Router);
+  private documentService = inject(DocumentService);
+  private snackBar = inject(MatSnackBar);
+  private router = inject(Router);
 
-    selectedFile: File | null = null;
-    isUploading = false;
-    isDragging = false;
+  selectedFile: File | null = null;
+  isUploading = false;
+  isDragging = false;
 
-    onDragOver(event: DragEvent): void {
-        event.preventDefault();
-        this.isDragging = true;
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragging = true;
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragging = false;
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragging = false;
+
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      this.selectedFile = files[0];
+      this.validateFile();
+    }
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedFile = input.files[0];
+      this.validateFile();
+    }
+  }
+
+  validateFile(): void {
+    if (!this.selectedFile) return;
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    const allowedFormats = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
+    const fileExtension = this.selectedFile.name.split('.').pop()?.toLowerCase() || '';
+
+    if (this.selectedFile.size > maxSize) {
+      this.snackBar.open('Plik jest zbyt duży (max 10MB)', 'Zamknij', { duration: 5000 });
+      this.selectedFile = null;
+      return;
     }
 
-    onDragLeave(event: DragEvent): void {
-        event.preventDefault();
-        this.isDragging = false;
+    if (!allowedFormats.includes(fileExtension)) {
+      this.snackBar.open('Nieobsługiwany format pliku', 'Zamknij', { duration: 5000 });
+      this.selectedFile = null;
+      return;
     }
+  }
 
-    onDrop(event: DragEvent): void {
-        event.preventDefault();
-        this.isDragging = false;
+  onUpload(): void {
+    if (!this.selectedFile) return;
 
-        const files = event.dataTransfer?.files;
-        if (files && files.length > 0) {
-            this.selectedFile = files[0];
-            this.validateFile();
-        }
-    }
+    this.isUploading = true;
+    this.documentService.uploadDocument(this.selectedFile).subscribe({
+      next: (response) => {
+        this.isUploading = false;
+        this.snackBar.open('Dokument przesłany pomyślnie!', 'Zamknij', { duration: 3000 });
+        this.router.navigate(['/dashboard/documents']);
+      },
+      error: (error) => {
+        this.isUploading = false;
+        const message = error.error?.document?.[0] || 'Błąd przesyłania dokumentu';
+        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+      }
+    });
+  }
 
-    onFileSelected(event: Event): void {
-        const input = event.target as HTMLInputElement;
-        if (input.files && input.files.length > 0) {
-            this.selectedFile = input.files[0];
-            this.validateFile();
-        }
-    }
-
-    validateFile(): void {
-        if (!this.selectedFile) return;
-
-        const maxSize = 10 * 1024 * 1024; // 10MB
-        const allowedFormats = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
-        const fileExtension = this.selectedFile.name.split('.').pop()?.toLowerCase() || '';
-
-        if (this.selectedFile.size > maxSize) {
-            this.snackBar.open('Plik jest zbyt duży (max 10MB)', 'Zamknij', { duration: 5000 });
-            this.selectedFile = null;
-            return;
-        }
-
-        if (!allowedFormats.includes(fileExtension)) {
-            this.snackBar.open('Nieobsługiwany format pliku', 'Zamknij', { duration: 5000 });
-            this.selectedFile = null;
-            return;
-        }
-    }
-
-    onUpload(): void {
-        if (!this.selectedFile) return;
-
-        this.isUploading = true;
-        this.documentService.uploadDocument(this.selectedFile).subscribe({
-            next: (response) => {
-                this.isUploading = false;
-                this.snackBar.open('Dokument przesłany pomyślnie!', 'Zamknij', { duration: 3000 });
-                this.router.navigate(['/dashboard/documents']);
-            },
-            error: (error) => {
-                this.isUploading = false;
-                const message = error.error?.document?.[0] || 'Błąd przesyłania dokumentu';
-                this.snackBar.open(message, 'Zamknij', { duration: 5000 });
-            }
-        });
-    }
-
-    clearFile(): void {
-        this.selectedFile = null;
-    }
+  clearFile(): void {
+    this.selectedFile = null;
+  }
 }

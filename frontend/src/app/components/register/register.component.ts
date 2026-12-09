@@ -11,20 +11,20 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
-    selector: 'app-register',
-    standalone: true,
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        RouterLink,
-        MatFormFieldModule,
-        MatInputModule,
-        MatButtonModule,
-        MatCardModule,
-        MatProgressSpinnerModule,
-        MatSnackBarModule
-    ],
-    template: `
+  selector: 'app-register',
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatCardModule,
+    MatProgressSpinnerModule,
+    MatSnackBarModule
+  ],
+  template: `
     <div class="register-container">
       <mat-card class="register-card">
         <mat-card-header>
@@ -87,20 +87,21 @@ import { AuthService } from '../../services/auth.service';
       </mat-card>
     </div>
   `,
-    styles: [`
+  styles: [`
     .register-container {
       display: flex;
       justify-content: center;
       align-items: center;
       min-height: 100vh;
+      min-height: 100dvh;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      padding: 24px;
+      padding: 24px 16px;
     }
 
     .register-card {
       width: 100%;
       max-width: 450px;
-      padding: 32px;
+      padding: 24px;
     }
 
     mat-form-field {
@@ -135,37 +136,47 @@ import { AuthService } from '../../services/auth.service';
     .auth-link a:hover {
       text-decoration: underline;
     }
+
+    @media (max-width: 480px) {
+      .register-container {
+        padding: 16px 12px;
+      }
+
+      .register-card {
+        padding: 16px;
+      }
+    }
   `]
 })
 export class RegisterComponent {
-    private authService = inject(AuthService);
-    private router = inject(Router);
-    private snackBar = inject(MatSnackBar);
-    private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private router = inject(Router);
+  private snackBar = inject(MatSnackBar);
+  private fb = inject(FormBuilder);
 
-    isLoading = false;
+  isLoading = false;
 
-    registerForm = this.fb.group({
-        name: ['', [Validators.required]],
-        email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required, Validators.minLength(8)]],
-        password_confirmation: ['', [Validators.required]]
+  registerForm = this.fb.group({
+    name: ['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    password_confirmation: ['', [Validators.required]]
+  });
+
+  onSubmit(): void {
+    if (this.registerForm.invalid) return;
+
+    this.isLoading = true;
+    this.authService.register(this.registerForm.value as any).subscribe({
+      next: (response) => {
+        this.snackBar.open('Rejestracja pomyślna! Witaj ' + response.user.name, 'Zamknij', { duration: 3000 });
+        this.router.navigate(['/dashboard']);
+      },
+      error: (error) => {
+        this.isLoading = false;
+        const message = error.error?.email?.[0] || 'Błąd rejestracji.';
+        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+      }
     });
-
-    onSubmit(): void {
-        if (this.registerForm.invalid) return;
-
-        this.isLoading = true;
-        this.authService.register(this.registerForm.value as any).subscribe({
-            next: (response) => {
-                this.snackBar.open('Rejestracja pomyślna! Witaj ' + response.user.name, 'Zamknij', { duration: 3000 });
-                this.router.navigate(['/dashboard']);
-            },
-            error: (error) => {
-                this.isLoading = false;
-                const message = error.error?.email?.[0] || 'Błąd rejestracji.';
-                this.snackBar.open(message, 'Zamknij', { duration: 5000 });
-            }
-        });
-    }
+  }
 }

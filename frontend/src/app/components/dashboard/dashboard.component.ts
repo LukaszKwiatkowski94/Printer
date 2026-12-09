@@ -12,22 +12,22 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
-    selector: 'app-dashboard',
-    standalone: true,
-    imports: [
-        CommonModule,
-        RouterOutlet,
-        RouterLink,
-        MatToolbarModule,
-        MatSidenavModule,
-        MatListModule,
-        MatIconModule,
-        MatButtonModule,
-        MatMenuModule,
-        MatDividerModule,
-        MatSnackBarModule
-    ],
-    template: `
+  selector: 'app-dashboard',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    RouterLink,
+    MatToolbarModule,
+    MatSidenavModule,
+    MatListModule,
+    MatIconModule,
+    MatButtonModule,
+    MatMenuModule,
+    MatDividerModule,
+    MatSnackBarModule
+  ],
+  template: `
     <mat-toolbar color="primary">
       <button mat-icon-button (click)="sidenav.toggle()" class="menu-button">
         <mat-icon>menu</mat-icon>
@@ -57,11 +57,6 @@ import { AuthService } from '../../services/auth.service';
             <mat-icon matListItemIcon>upload</mat-icon>
             <span matListItemTitle>Prześlij dokument</span>
           </mat-list-item>
-          <mat-divider></mat-divider>
-          <mat-list-item (click)="onLogout()">
-            <mat-icon matListItemIcon>logout</mat-icon>
-            <span matListItemTitle>Wyloguj się</span>
-          </mat-list-item>
         </mat-nav-list>
       </mat-sidenav>
 
@@ -72,7 +67,7 @@ import { AuthService } from '../../services/auth.service';
       </mat-sidenav-content>
     </mat-sidenav-container>
   `,
-    styles: [`
+  styles: [`
     :host {
       display: flex;
       flex-direction: column;
@@ -82,21 +77,28 @@ import { AuthService } from '../../services/auth.service';
     .sidenav-container {
       flex: 1;
       display: flex;
+      min-width: 0;
+      min-height: 0;
     }
 
     .sidenav {
-      width: 250px;
+      width: min(250px, 85vw);
     }
 
     .content {
       flex: 1;
+      min-width: 0;
       overflow-y: auto;
+      overflow-x: hidden;
     }
 
     .toolbar-title {
       margin-left: 16px;
       font-weight: 500;
       font-size: 18px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .spacer {
@@ -106,6 +108,10 @@ import { AuthService } from '../../services/auth.service';
     .user-info {
       margin-right: 16px;
       font-size: 14px;
+      max-width: 30vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .menu-button {
@@ -120,6 +126,7 @@ import { AuthService } from '../../services/auth.service';
       max-width: 1400px;
       margin: 0 auto;
       width: 100%;
+      min-width: 0;
     }
 
     mat-nav-list {
@@ -134,21 +141,36 @@ import { AuthService } from '../../services/auth.service';
       background-color: rgba(63, 81, 181, 0.1);
       color: #3f51b5;
     }
+
+    @media (max-width: 600px) {
+      .toolbar-title {
+        margin-left: 8px;
+        font-size: 16px;
+      }
+
+      .user-info {
+        display: none;
+      }
+
+      .menu-button {
+        margin-right: 0;
+      }
+    }
   `]
 })
 export class DashboardComponent {
-    @ViewChild('sidenav') sidenav!: MatSidenav;
+  @ViewChild('sidenav') sidenav!: MatSidenav;
 
-    authService = inject(AuthService);
-    private router = inject(Router);
-    private snackBar = inject(MatSnackBar);
+  authService = inject(AuthService);
+  private router = inject(Router);
+  private snackBar = inject(MatSnackBar);
 
-    onLogout(): void {
-        this.authService.logout().subscribe({
-            next: () => {
-                this.snackBar.open('Wylogowano pomyślnie', 'Zamknij', { duration: 3000 });
-                this.router.navigate(['/login']);
-            }
-        });
-    }
+  onLogout(): void {
+    this.authService.logout().subscribe({
+      next: () => {
+        this.snackBar.open('Wylogowano pomyślnie', 'Zamknij', { duration: 3000 });
+        this.router.navigate(['/login']);
+      }
+    });
+  }
 }

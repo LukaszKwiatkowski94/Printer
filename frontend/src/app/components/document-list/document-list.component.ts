@@ -13,21 +13,21 @@ import { DocumentService } from '../../services/document.service';
 import { Document } from '../../models/document.model';
 
 @Component({
-    selector: 'app-document-list',
-    standalone: true,
-    imports: [
-        CommonModule,
-        MatTableModule,
-        MatButtonModule,
-        MatIconModule,
-        MatProgressSpinnerModule,
-        MatSnackBarModule,
-        MatChipsModule,
-        MatPaginatorModule,
-        MatTooltipModule,
-        RouterLink
-    ],
-    template: `
+  selector: 'app-document-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    MatTableModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatSnackBarModule,
+    MatChipsModule,
+    MatPaginatorModule,
+    MatTooltipModule,
+    RouterLink
+  ],
+  template: `
     <div class="document-list-container">
       <div class="list-header">
         <h2>Moje dokumenty</h2>
@@ -41,7 +41,8 @@ import { Document } from '../../models/document.model';
         <mat-spinner diameter="50"></mat-spinner>
       </div>
 
-      <table mat-table [dataSource]="documents" class="documents-table" *ngIf="!isLoading && documents.length > 0">
+      <div class="table-scroll" *ngIf="!isLoading && documents.length > 0">
+      <table mat-table [dataSource]="documents" class="documents-table">
         <ng-container matColumnDef="filename">
           <th mat-header-cell *matHeaderCellDef>Plik</th>
           <td mat-cell *matCellDef="let element">
@@ -87,6 +88,7 @@ import { Document } from '../../models/document.model';
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
         <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row"></tr>
       </table>
+        </div>
 
       <div *ngIf="!isLoading && documents.length === 0" class="empty-state">
         <mat-icon>description</mat-icon>
@@ -97,7 +99,7 @@ import { Document } from '../../models/document.model';
       </div>
     </div>
   `,
-    styles: [`
+  styles: [`
     .document-list-container {
       padding: 24px;
     }
@@ -118,7 +120,22 @@ import { Document } from '../../models/document.model';
 
     .documents-table {
       width: 100%;
+      min-width: 640px;
       margin-top: 16px;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+
+    .documents-table .mat-column-filename {
+      overflow-wrap: anywhere;
+    }
+
+    .documents-table .mat-column-actions {
+      white-space: nowrap;
     }
 
     .table-row:hover {
@@ -172,78 +189,98 @@ import { Document } from '../../models/document.model';
     button[matTooltip] {
       margin: 0 4px;
     }
+
+    @media (max-width: 600px) {
+      .document-list-container {
+        padding: 16px 12px;
+      }
+
+      .list-header {
+        align-items: stretch;
+      }
+
+      .list-header h2 {
+        flex-basis: 100%;
+      }
+
+      .list-header button {
+        align-self: flex-start;
+        min-height: 44px;
+        white-space: normal;
+      }
+    }
   `]
 })
 export class DocumentListComponent implements OnInit {
-    private documentService = inject(DocumentService);
-    private snackBar = inject(MatSnackBar);
-    private router = inject(Router);
+  private documentService = inject(DocumentService);
+  private snackBar = inject(MatSnackBar);
+  private router = inject(Router);
 
-    documents: Document[] = [];
-    isLoading = true;
-    displayedColumns = ['filename', 'status', 'created_at', 'actions'];
+  documents: Document[] = [];
+  isLoading = true;
+  displayedColumns = ['filename', 'status', 'created_at', 'actions'];
 
-    ngOnInit(): void {
+  ngOnInit(): void {
+    this.loadDocuments();
+  }
+
+  loadDocuments(): void {
+    this.isLoading = true;
+    this.documentService.getDocuments().subscribe({
+      next: (response) => {
+        this.documents = response.documents;
+        this.isLoading = false;
+      },
+      error: () => {
+        this.snackBar.open('Błąd ładowania dokumentów', 'Zamknij', { duration: 5000 });
+        this.isLoading = false;
+      }
+    });
+  }
+
+  getStatusLabel(status: string): string {
+    const labels: { [key: string]: string } = {
+      'uploaded': 'Przesłany',
+      'printing': 'Drukowanie',
+      'completed': 'Wydrukowany',
+      'failed': 'Błąd',
+      'deleted': 'Usunięty'
+    };
+    return labels[status] || status;
+  }
+
+  onPreview(document: Document): void {
+    this.router.navigate(['/dashboard/documents', document.id]);
+  }
+
+  onDownload(document: Document): void {
+    this.documentService.downloadDocument(document.id, document.filename);
+  }
+
+  onPrint(document: Document): void {
+    this.documentService.sendToPrinter(document.id).subscribe({
+      next: () => {
+        this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
         this.loadDocuments();
-    }
+      },
+      error: (error) => {
+        const message = error.error?.error || 'Błąd wysyłania dokumentu';
+        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+      }
+    });
+  }
 
-    loadDocuments(): void {
-        this.isLoading = true;
-        this.documentService.getDocuments().subscribe({
-            next: (response) => {
-                this.documents = response.documents;
-                this.isLoading = false;
-            },
-            error: () => {
-                this.snackBar.open('Błąd ładowania dokumentów', 'Zamknij', { duration: 5000 });
-                this.isLoading = false;
-            }
-        });
-    }
-
-    getStatusLabel(status: string): string {
-        const labels: { [key: string]: string } = {
-            'uploaded': 'Przesłany',
-            'printing': 'Drukowanie',
-            'completed': 'Wydrukowany',
-            'failed': 'Błąd',
-            'deleted': 'Usunięty'
-        };
-        return labels[status] || status;
-    }
-
-    onPreview(document: Document): void {
-        this.router.navigate(['/dashboard/documents', document.id]);
-    }
-
-    onDownload(document: Document): void {
-        this.documentService.downloadDocument(document.id, document.filename);
-    }
-
-    onPrint(document: Document): void {
-        this.documentService.sendToPrinter(document.id).subscribe({
-            next: () => {
-                this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
-                this.loadDocuments();
-            },
-            error: (error) => {
-                const message = error.error?.error || 'Błąd wysyłania dokumentu';
-                this.snackBar.open(message, 'Zamknij', { duration: 5000 });
-            }
-        });
-    }
-
-    onDelete(document: Document): void {
-        if (confirm('Czy na pewno chcesz usunąć ten dokument?')) {
-            this.documentService.deleteDocument(document.id).subscribe({
-                next: () => {
-                    this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
-                    this.loadDocuments();
-                },
-                error: () => {
-                    this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
-                }
-            });
+  onDelete(document: Document): void {
+    if (confirm('Czy na pewno chcesz usunąć ten dokument?')) {
+      this.documentService.deleteDocument(document.id).subscribe({
+        next: () => {
+          this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
+          this.loadDocuments();
+        },
+        error: () => {
+          this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
         }
+      });
     }
+  }
 }

@@ -11,20 +11,20 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
-    selector: 'app-login',
-    standalone: true,
-    imports: [
-        CommonModule,
-        ReactiveFormsModule,
-        RouterLink,
-        MatFormFieldModule,
-        MatInputModule,
-        MatButtonModule,
-        MatCardModule,
-        MatProgressSpinnerModule,
-        MatSnackBarModule
-    ],
-    template: `
+  selector: 'app-login',
+  standalone: true,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatCardModule,
+    MatProgressSpinnerModule,
+    MatSnackBarModule
+  ],
+  template: `
     <div class="login-container">
       <mat-card class="login-card">
         <mat-card-header>
@@ -68,19 +68,21 @@ import { AuthService } from '../../services/auth.service';
       </mat-card>
     </div>
   `,
-    styles: [`
+  styles: [`
     .login-container {
       display: flex;
       justify-content: center;
       align-items: center;
       min-height: 100vh;
+      min-height: 100dvh;
+      padding: 24px 16px;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     }
 
     .login-card {
       width: 100%;
       max-width: 400px;
-      padding: 32px;
+      padding: 24px;
     }
 
     mat-form-field {
@@ -115,39 +117,49 @@ import { AuthService } from '../../services/auth.service';
     .auth-link a:hover {
       text-decoration: underline;
     }
+
+    @media (max-width: 480px) {
+      .login-container {
+        padding: 16px 12px;
+      }
+
+      .login-card {
+        padding: 16px;
+      }
+    }
   `]
 })
 export class LoginComponent {
-    private authService = inject(AuthService);
-    private router = inject(Router);
-    private snackBar = inject(MatSnackBar);
-    private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private router = inject(Router);
+  private snackBar = inject(MatSnackBar);
+  private fb = inject(FormBuilder);
 
-    isLoading = false;
+  isLoading = false;
 
-    constructor() {
-        console.log('✅ LoginComponent initialized');
-    }
+  constructor() {
+    console.log('✅ LoginComponent initialized');
+  }
 
-    loginForm = this.fb.group({
-        email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required]]
+  loginForm = this.fb.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]]
+  });
+
+  onSubmit(): void {
+    if (this.loginForm.invalid) return;
+
+    this.isLoading = true;
+    this.authService.login(this.loginForm.value as any).subscribe({
+      next: (response) => {
+        this.snackBar.open('Logowanie pomyślne!', 'Zamknij', { duration: 3000 });
+        this.router.navigate(['/dashboard']);
+      },
+      error: (error) => {
+        this.isLoading = false;
+        const message = error.error?.email?.[0] || 'Błąd logowania. Sprawdź email i hasło.';
+        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+      }
     });
-
-    onSubmit(): void {
-        if (this.loginForm.invalid) return;
-
-        this.isLoading = true;
-        this.authService.login(this.loginForm.value as any).subscribe({
-            next: (response) => {
-                this.snackBar.open('Logowanie pomyślne!', 'Zamknij', { duration: 3000 });
-                this.router.navigate(['/dashboard']);
-            },
-            error: (error) => {
-                this.isLoading = false;
-                const message = error.error?.email?.[0] || 'Błąd logowania. Sprawdź email i hasło.';
-                this.snackBar.open(message, 'Zamknij', { duration: 5000 });
-            }
-        });
-    }
+  }
 }
