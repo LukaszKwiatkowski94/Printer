@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Mail;
 class PrinterController extends Controller
 {
     /**
-     * Send document to HP printer
+     * Send document to printer email
      *
      * @param Document $document
      * @param Request $request
@@ -34,11 +34,11 @@ class PrinterController extends Controller
         }
 
         try {
-            // Get HP printer email from env
-            $printerEmail = config('app.hp_printer_email') ?? env('HP_PRINTER_EMAIL');
+            // Get printer email from configuration
+            $printerEmail = config('app.printer_email');
 
             if (!$printerEmail) {
-                throw new \Exception('HP printer email is not configured');
+                throw new \Exception('Printer email is not configured');
             }
 
             // Send email with document attachment

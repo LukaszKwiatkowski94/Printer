@@ -1,7 +1,7 @@
 <x-mail::message>
     # Wydruk dokumentu
 
-    Dokument został wysłany do drukarki HP.
+    Dokument został wysłany na adres e-mail drukarki.
 
     <x-mail::panel>
         **Plik:** {{ $filename }}

@@ -1,31 +1,17 @@
 # Printer
 
 Printer to projekt aplikacji, która ma ułatwić przygotowanie dokumentu i
-wysłanie go na adres e-mail drukarki HP. Docelowo użytkownik będzie mógł
+wysłanie go na adres e-mail drukarki (Printer Email), jeśli urządzenie lub
+dostawca taką usługę udostępnia. Docelowo użytkownik będzie mógł
 przygotować dokument w aplikacji, a następnie przekazać go do wydruku bez
 konieczności ręcznego wysyłania wiadomości z załącznikiem.
 
-## Aktualny stan
+## Funkcjonalności
 
-**✅ WSZYSTKIE FAZY UKOŃCZONE (1-7):**
-
-**Backend (Fazy 1-4):** ✅ GOTOWY
-- Faza 1: Infrastruktura & MySQL + SQL scripts
-- Faza 2: API Logowania (Sanctum, tokens, CORS)
-- Faza 3: API Zarządzania dokumentami (CRUD, upload, download)
-- Faza 4: Email integration (wysyłanie do drukarki HP)
-
-**Frontend (Fazy 5-6):** ✅ GOTOWY
-- Faza 5: Architektura Angular + Material + Routing + Services
-- Faza 6: Material UI Components (wszystkie komponenty z pełną funkcjonalnością)
-
-**Integration & Testing (Faza 7):** ✅ GOTOWY
-- Inicjalizacja bazy danych
-- E2E test suite (12/13 testów przechodzących)
-- Pełny flow użytkownika testowany (Register → Login → Upload → Print)
-- Production-ready configuration
-
-**Status:** 🚀 **PRODUCTION READY**
+- Backend API w Laravel 12: uwierzytelnianie i zarządzanie dokumentami.
+- Frontend w Angular 21: logowanie, przesyłanie, przeglądanie i obsługa dokumentów.
+- Wysyłanie dokumentów na adres e-mail drukarki (Printer Email).
+- Testy end-to-end dostępne w `backend/e2e_test.php`.
 
 Backend API: `http://localhost:8000/api`  
 Frontend: `http://localhost:4200`  
@@ -78,18 +64,6 @@ php e2e_test.php
 ### Testowe konta
 - Email: `test@example.com` / Hasło: `password`
 - Email: `admin@example.com` / Hasło: `password`
-
-## Fazy Implementacji
-
-| Faza | Status | Opis |
-|------|--------|------|
-| 1 | ✅ | Infrastruktura & Baza MySQL (SQL scripts) |
-| 2 | ✅ | Backend API - Logowanie (Sanctum) |
-| 3 | ✅ | Backend API - Zarządzanie dokumentami |
-| 4 | ✅ | Backend API - Email do drukarki HP |
-| 5 | ✅ | Frontend - Architektura & Material Setup |
-| 6 | ✅ | Frontend - Material UI Components |
-| 7 | ✅ | Integracja E2E & Testing - **PRODUCTION READY** |
 
 ## API Endpoints (Ready)
 

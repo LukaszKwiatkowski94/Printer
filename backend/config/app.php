@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'printer_email' => env('PRINTER_EMAIL'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
