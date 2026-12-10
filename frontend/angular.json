@@ -23,6 +23,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "opencv.js",
+                "input": "node_modules/@techstark/opencv-js/dist",
+                "output": "assets/document-scanner"
+              },
+              {
+                "glob": "jscanify.js",
+                "input": "node_modules/jscanify/src",
+                "output": "assets/document-scanner"
               }
             ],
             "styles": [
