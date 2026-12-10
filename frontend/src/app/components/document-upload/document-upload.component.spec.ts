@@ -48,6 +48,7 @@ describe('DocumentUploadComponent', () => {
         expect(component.selectedFile).toBe(pdf);
         expect(pendingUpload.consume()).toBeNull();
         expect(documentService.uploadDocument).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('.file-remove-button[aria-label="Usuń wybrany plik"]')).toBeTruthy();
 
         component.onUpload();
 

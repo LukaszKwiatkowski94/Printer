@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -75,8 +75,8 @@ import { Document } from '../../models/document.model';
             <button mat-icon-button matTooltip="Pobierz" aria-label="Pobierz dokument" (click)="onDownload(element)">
               <mat-icon>download</mat-icon>
             </button>
-            <button mat-icon-button matTooltip="Wydrukuj" color="primary" 
-                    aria-label="Wydrukuj dokument" (click)="onPrint(element)" [disabled]="element.status === 'completed'">
+                <button mat-icon-button matTooltip="Wydrukuj" color="primary"
+                  aria-label="Wydrukuj dokument" (click)="onPrint(element)">
               <mat-icon>print</mat-icon>
             </button>
             <button mat-icon-button matTooltip="Usuń" color="warn" aria-label="Usuń dokument" (click)="onDelete(element)">
@@ -107,8 +107,8 @@ import { Document } from '../../models/document.model';
             <button mat-icon-button matTooltip="Pobierz" aria-label="Pobierz dokument" (click)="onDownload(document)">
               <mat-icon>download</mat-icon>
             </button>
-            <button mat-icon-button matTooltip="Wydrukuj" aria-label="Wydrukuj dokument" color="primary"
-                    (click)="onPrint(document)" [disabled]="document.status === 'completed'">
+                <button mat-icon-button matTooltip="Wydrukuj" aria-label="Wydrukuj dokument" color="primary"
+                  (click)="onPrint(document)">
               <mat-icon>print</mat-icon>
             </button>
             <button mat-icon-button matTooltip="Usuń" aria-label="Usuń dokument" color="warn" (click)="onDelete(document)">
@@ -306,6 +306,7 @@ export class DocumentListComponent implements OnInit {
   private documentService = inject(DocumentService);
   private snackBar = inject(MatSnackBar);
   private router = inject(Router);
+  private changeDetectorRef = inject(ChangeDetectorRef);
 
   documents: Document[] = [];
   isLoading = true;
@@ -317,14 +318,17 @@ export class DocumentListComponent implements OnInit {
 
   loadDocuments(): void {
     this.isLoading = true;
+    this.changeDetectorRef.markForCheck();
     this.documentService.getDocuments().subscribe({
       next: (response) => {
         this.documents = response.documents;
         this.isLoading = false;
+        this.changeDetectorRef.markForCheck();
       },
       error: () => {
         this.snackBar.open('Błąd ładowania dokumentów', 'Zamknij', { duration: 5000 });
         this.isLoading = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
@@ -349,14 +353,22 @@ export class DocumentListComponent implements OnInit {
   }
 
   onPrint(document: Document): void {
+    const alreadySent = document.status === 'printing' || document.status === 'completed' ||
+      document.logs?.some((log) => log.status === 'sent');
+    if (alreadySent && !confirm('Ten dokument był już wysłany do drukowania. Czy chcesz wydrukować go ponownie?')) {
+      return;
+    }
+
     this.documentService.sendToPrinter(document.id).subscribe({
       next: () => {
         this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
         this.loadDocuments();
+        this.changeDetectorRef.markForCheck();
       },
       error: (error) => {
         const message = error.error?.error || 'Błąd wysyłania dokumentu';
         this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
@@ -367,9 +379,11 @@ export class DocumentListComponent implements OnInit {
         next: () => {
           this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
           this.loadDocuments();
+          this.changeDetectorRef.markForCheck();
         },
         error: () => {
           this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
+          this.changeDetectorRef.markForCheck();
         }
       });
     }

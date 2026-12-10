@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap, Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Document } from '../../models/document.model';
 import { DocumentService } from '../../services/document.service';
@@ -46,7 +46,7 @@ describe('DocumentPreviewComponent', () => {
             imports: [DocumentPreviewComponent],
             providers: [
                 { provide: DocumentService, useValue: documentService },
-                { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '12' } } } },
+                { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '12' })) } },
                 { provide: Router, useValue: { navigate: vi.fn() } },
                 { provide: MatSnackBar, useValue: { open: vi.fn() } },
             ],
@@ -75,7 +75,7 @@ describe('DocumentPreviewComponent', () => {
             imports: [DocumentPreviewComponent],
             providers: [
                 { provide: DocumentService, useValue: documentService },
-                { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '12' } } } },
+                { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '12' })) } },
                 { provide: Router, useValue: { navigate: vi.fn() } },
                 { provide: MatSnackBar, useValue: { open: vi.fn() } },
             ],
@@ -100,7 +100,7 @@ describe('DocumentPreviewComponent', () => {
             imports: [DocumentPreviewComponent],
             providers: [
                 { provide: DocumentService, useValue: documentService },
-                { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => null } } } },
+                { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({})) } },
                 { provide: Router, useValue: { navigate: vi.fn() } },
                 { provide: MatSnackBar, useValue: { open: vi.fn() } },
             ],
@@ -124,7 +124,7 @@ describe('DocumentPreviewComponent', () => {
             imports: [DocumentPreviewComponent],
             providers: [
                 { provide: DocumentService, useValue: documentService },
-                { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '12' } } } },
+                { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '12' })) } },
                 { provide: Router, useValue: { navigate: vi.fn() } },
                 { provide: MatSnackBar, useValue: { open: vi.fn() } },
             ],
@@ -137,5 +137,103 @@ describe('DocumentPreviewComponent', () => {
 
         expect(fixture.nativeElement.querySelector('.file-preview-error')).toBeTruthy();
         expect(fixture.nativeElement.querySelector('.loading')).toBeNull();
+    });
+
+    it('renders document details after a delayed HTTP response without another click', async () => {
+        const detailResponse = new Subject<{ document: Document }>();
+        const documentService = {
+            getDocument: vi.fn().mockReturnValue(detailResponse),
+            getDocumentFile: vi.fn().mockReturnValue(of(new Blob(['doc'], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }))),
+        };
+        await TestBed.configureTestingModule({
+            imports: [DocumentPreviewComponent],
+            providers: [
+                { provide: DocumentService, useValue: documentService },
+                { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '12' })) } },
+                { provide: Router, useValue: { navigate: vi.fn() } },
+                { provide: MatSnackBar, useValue: { open: vi.fn() } },
+            ],
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(DocumentPreviewComponent);
+        fixture.autoDetectChanges();
+        expect(fixture.nativeElement.querySelector('.loading')).toBeTruthy();
+
+        detailResponse.next({ document: sampleDocument });
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('.loading')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.document-info mat-card-title')?.textContent).toContain(sampleDocument.filename);
+    });
+
+    it('loads a new document when the route ID changes without remounting', async () => {
+        const params = new Subject<ParamMap>();
+        const documentService = {
+            getDocument: vi.fn((id: number) => of({ document: { ...sampleDocument, id, filename: `doc-${id}.docx` } })),
+            getDocumentFile: vi.fn(),
+        };
+        await TestBed.configureTestingModule({
+            imports: [DocumentPreviewComponent],
+            providers: [
+                { provide: DocumentService, useValue: documentService },
+                { provide: ActivatedRoute, useValue: { paramMap: params.asObservable() } },
+                { provide: Router, useValue: { navigate: vi.fn() } },
+                { provide: MatSnackBar, useValue: { open: vi.fn() } },
+            ],
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(DocumentPreviewComponent);
+        fixture.autoDetectChanges();
+        params.next(convertToParamMap({ id: '12' }));
+        await fixture.whenStable();
+        params.next(convertToParamMap({ id: '13' }));
+        await fixture.whenStable();
+
+        expect(documentService.getDocument).toHaveBeenCalledTimes(2);
+        expect(documentService.getDocument).toHaveBeenLastCalledWith(13);
+        expect(fixture.nativeElement.querySelector('.document-info mat-card-title')?.textContent).toContain('doc-13.docx');
+    });
+
+    it('asks before printing a document that already has a sent log', async () => {
+        const sentDocument: Document = {
+            ...sampleDocument,
+            status: 'completed',
+            logs: [{
+                id: 1,
+                document_id: sampleDocument.id,
+                status: 'sent',
+                sent_at: sampleDocument.created_at,
+                error_message: null,
+                created_at: sampleDocument.created_at,
+            }],
+        };
+        const documentService = {
+            getDocument: vi.fn().mockReturnValue(of({ document: { ...sentDocument, filename: 'report.docx' } })),
+            getDocumentFile: vi.fn(),
+            sendToPrinter: vi.fn().mockReturnValue(of({})),
+        };
+        await TestBed.configureTestingModule({
+            imports: [DocumentPreviewComponent],
+            providers: [
+                { provide: DocumentService, useValue: documentService },
+                { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '12' })) } },
+                { provide: Router, useValue: { navigate: vi.fn() } },
+                { provide: MatSnackBar, useValue: { open: vi.fn() } },
+            ],
+        }).compileComponents();
+        const fixture = TestBed.createComponent(DocumentPreviewComponent);
+        const component = fixture.componentInstance;
+        component.document = sentDocument;
+        component.logs = sentDocument.logs ?? [];
+        const confirmPrint = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+        vi.stubGlobal('confirm', confirmPrint);
+
+        component.onPrint();
+        expect(documentService.sendToPrinter).not.toHaveBeenCalled();
+        component.onPrint();
+        expect(documentService.sendToPrinter).toHaveBeenCalledWith(sentDocument.id);
+
+        vi.unstubAllGlobals();
+        fixture.destroy();
     });
 });

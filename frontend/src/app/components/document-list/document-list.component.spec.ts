@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { Document } from '../../models/document.model';
 import { DocumentService } from '../../services/document.service';
@@ -47,5 +47,82 @@ describe('DocumentListComponent', () => {
         expect(Array.from(actions).map((button) => button.getAttribute('aria-label'))).toEqual([
             'Podgląd dokumentu', 'Pobierz dokument', 'Wydrukuj dokument', 'Usuń dokument',
         ]);
+    });
+
+    it('renders documents when the HTTP response arrives without another user interaction', async () => {
+        const response = new Subject<{ documents: Document[] }>();
+        const documentService = {
+            getDocuments: vi.fn().mockReturnValue(response),
+            deleteDocument: vi.fn(),
+            downloadDocument: vi.fn(),
+            sendToPrinter: vi.fn(),
+        };
+        await TestBed.configureTestingModule({
+            imports: [DocumentListComponent],
+            providers: [
+                provideRouter([]),
+                { provide: DocumentService, useValue: documentService },
+                { provide: MatSnackBar, useValue: { open: vi.fn() } },
+            ],
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(DocumentListComponent);
+        fixture.autoDetectChanges();
+        expect(fixture.nativeElement.querySelector('.loading')).toBeTruthy();
+
+        response.next({ documents: [sampleDocument] });
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('.loading')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.mobile-document-heading strong')?.textContent).toContain('scan.pdf');
+    });
+
+    it('asks before printing a document that was already sent', async () => {
+        const documentService = {
+            getDocuments: vi.fn().mockReturnValue(of({ documents: [sampleDocument] })),
+            deleteDocument: vi.fn(),
+            downloadDocument: vi.fn(),
+            sendToPrinter: vi.fn().mockReturnValue(of({})),
+        };
+        await TestBed.configureTestingModule({
+            imports: [DocumentListComponent],
+            providers: [
+                provideRouter([]),
+                { provide: DocumentService, useValue: documentService },
+                { provide: MatSnackBar, useValue: { open: vi.fn() } },
+            ],
+        }).compileComponents();
+        const fixture = TestBed.createComponent(DocumentListComponent);
+        const component = fixture.componentInstance;
+        const confirmPrint = vi.fn().mockReturnValue(false);
+        vi.stubGlobal('confirm', confirmPrint);
+
+        component.onPrint({
+            ...sampleDocument, status: 'completed', logs: [{
+                id: 1,
+                document_id: sampleDocument.id,
+                status: 'sent',
+                sent_at: sampleDocument.created_at,
+                error_message: null,
+                created_at: sampleDocument.created_at,
+            }]
+        });
+        expect(confirmPrint).toHaveBeenCalled();
+        expect(documentService.sendToPrinter).not.toHaveBeenCalled();
+
+        confirmPrint.mockReturnValue(true);
+        component.onPrint({
+            ...sampleDocument, status: 'completed', logs: [{
+                id: 1,
+                document_id: sampleDocument.id,
+                status: 'sent',
+                sent_at: sampleDocument.created_at,
+                error_message: null,
+                created_at: sampleDocument.created_at,
+            }]
+        });
+        expect(documentService.sendToPrinter).toHaveBeenCalledWith(sampleDocument.id);
+        vi.unstubAllGlobals();
+        fixture.destroy();
     });
 });

@@ -1,7 +1,9 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, map } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -68,8 +70,7 @@ import { Document, DocumentLog } from '../../models/document.model';
                 <mat-icon>download</mat-icon>
                 Pobierz
               </button>
-              <button mat-raised-button color="accent" (click)="onPrint()"
-                      [disabled]="document.status === 'completed'">
+                    <button mat-raised-button color="accent" (click)="onPrint()">
                 <mat-icon>print</mat-icon>
                 Wydrukuj
               </button>
@@ -138,7 +139,7 @@ import { Document, DocumentLog } from '../../models/document.model';
 
       <div *ngIf="!isLoading && !document" class="not-found">
         <mat-icon>error</mat-icon>
-        <p>Dokument nie znaleziony</p>
+        <p>{{ documentError || 'Dokument nie znaleziony' }}</p>
       </div>
     </div>
   `,
@@ -353,24 +354,39 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
   private sanitizer = inject(DomSanitizer);
+  private changeDetectorRef = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
 
   document: Document | null = null;
   logs: DocumentLog[] = [];
   isLoading = true;
+  documentError: string | null = null;
   isFileLoading = false;
   filePreviewError: string | null = null;
   previewKind: 'pdf' | 'image' | 'unsupported' | null = null;
   filePreviewUrl: string | null = null;
   safePreviewUrl: SafeResourceUrl | null = null;
+  private documentRequestId = 0;
+  private fileRequestId = 0;
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    const documentId = Number(id);
-    if (!id || !Number.isSafeInteger(documentId) || documentId <= 0) {
-      this.isLoading = false;
-      return;
-    }
-    this.loadDocument(documentId);
+    this.route.paramMap.pipe(
+      map((params) => params.get('id')),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe((id) => {
+      const documentId = Number(id);
+      if (!id || !Number.isSafeInteger(documentId) || documentId <= 0) {
+        this.document = null;
+        this.logs = [];
+        this.isLoading = false;
+        this.documentError = null;
+        this.clearPreviewState();
+        this.changeDetectorRef.markForCheck();
+        return;
+      }
+      this.loadDocument(documentId);
+    });
   }
 
   ngOnDestroy(): void {
@@ -378,25 +394,33 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
   }
 
   loadDocument(id: number): void {
+    const requestId = ++this.documentRequestId;
     this.isLoading = true;
     this.document = null;
     this.logs = [];
+    this.documentError = null;
     this.clearPreviewState();
+    this.changeDetectorRef.markForCheck();
     this.documentService.getDocument(id).subscribe({
       next: (response) => {
+        if (requestId !== this.documentRequestId) return;
         this.document = response.document;
         this.logs = response.document.logs ?? [];
         this.isLoading = false;
+        this.changeDetectorRef.markForCheck();
         this.loadFilePreview(response.document);
       },
       error: () => {
-        this.filePreviewError = 'Nie udało się załadować dokumentu.';
+        if (requestId !== this.documentRequestId) return;
+        this.documentError = 'Nie udało się załadować dokumentu.';
         this.isLoading = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
 
   private loadFilePreview(document: Document): void {
+    const requestId = ++this.fileRequestId;
     const extension = document.filename.split('.').pop()?.toLowerCase() ?? '';
     const imageTypes: Record<string, string> = {
       jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
@@ -407,22 +431,28 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
 
     this.isFileLoading = true;
     this.filePreviewError = null;
+    this.changeDetectorRef.markForCheck();
     this.documentService.getDocumentFile(document.id).subscribe({
       next: (blob) => {
+        if (requestId !== this.fileRequestId) return;
         const mimeType = this.previewKind === 'pdf' ? 'application/pdf' : imageMime;
         const previewBlob = blob.type === mimeType ? blob : new Blob([blob], { type: mimeType });
         this.filePreviewUrl = URL.createObjectURL(previewBlob);
         this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.filePreviewUrl);
         this.isFileLoading = false;
+        this.changeDetectorRef.markForCheck();
       },
       error: () => {
+        if (requestId !== this.fileRequestId) return;
         this.isFileLoading = false;
         this.filePreviewError = 'Nie udało się pobrać pliku do podglądu. Możesz spróbować pobrać go osobno.';
+        this.changeDetectorRef.markForCheck();
       },
     });
   }
 
   private clearPreviewState(): void {
+    this.fileRequestId++;
     this.releasePreviewUrl();
     this.isFileLoading = false;
     this.filePreviewError = null;
@@ -473,16 +503,23 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
 
   onPrint(): void {
     if (this.document) {
+      const alreadySent = this.document.status === 'printing' || this.document.status === 'completed' ||
+        this.logs.some((log) => log.status === 'sent');
+      if (alreadySent && !confirm('Ten dokument był już wysłany do drukowania. Czy chcesz wydrukować go ponownie?')) {
+        return;
+      }
       this.documentService.sendToPrinter(this.document.id).subscribe({
         next: () => {
           this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
           if (this.document) {
             this.loadDocument(this.document.id);
           }
+          this.changeDetectorRef.markForCheck();
         },
         error: (error) => {
           const message = error.error?.error || 'Błąd wysyłania dokumentu';
           this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+          this.changeDetectorRef.markForCheck();
         }
       });
     }
@@ -494,10 +531,12 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
       this.documentService.deleteDocument(this.document.id).subscribe({
         next: () => {
           this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
-          this.router.navigate(['/dashboard/documents']);
+          void this.router.navigate(['/dashboard/documents']);
+          this.changeDetectorRef.markForCheck();
         },
         error: () => {
           this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
+          this.changeDetectorRef.markForCheck();
         }
       });
     }

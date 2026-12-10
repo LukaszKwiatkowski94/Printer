@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -47,7 +47,7 @@ import { PendingUploadService } from '../../services/pending-upload.service';
               <p class="file-name">{{ selectedFile.name }}</p>
               <p class="file-size">{{ (selectedFile.size / 1024 / 1024).toFixed(2) }} MB</p>
             </div>
-            <button mat-icon-button type="button" aria-label="Usuń wybrany plik" (click)="clearFile()">
+            <button mat-icon-button class="file-remove-button" type="button" aria-label="Usuń wybrany plik" (click)="clearFile()">
               <mat-icon>clear</mat-icon>
             </button>
           </div>
@@ -145,6 +145,14 @@ import { PendingUploadService } from '../../services/pending-upload.service';
       color: #00897b;
     }
 
+    .file-remove-button {
+      flex: 0 0 44px;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      padding: 0;
+    }
+
     .file-details {
       flex: 1 1 auto;
       min-width: 0;
@@ -191,6 +199,7 @@ export class DocumentUploadComponent implements OnInit {
     private pendingUpload = inject(PendingUploadService);
     private snackBar = inject(MatSnackBar);
     private router = inject(Router);
+    private changeDetectorRef = inject(ChangeDetectorRef);
 
     selectedFile: File | null = null;
     isUploading = false;
@@ -260,11 +269,13 @@ export class DocumentUploadComponent implements OnInit {
                 this.isUploading = false;
                 this.snackBar.open('Dokument przesłany pomyślnie!', 'Zamknij', { duration: 3000 });
                 void this.router.navigate(['/dashboard/documents']);
+                this.changeDetectorRef.markForCheck();
             },
             error: (error) => {
                 this.isUploading = false;
                 const message = error.error?.document?.[0] || 'Błąd przesyłania dokumentu';
                 this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+                this.changeDetectorRef.markForCheck();
             },
         });
     }
