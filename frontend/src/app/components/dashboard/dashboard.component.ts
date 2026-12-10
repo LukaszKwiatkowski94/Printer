@@ -57,6 +57,10 @@ import { AuthService } from '../../services/auth.service';
             <mat-icon matListItemIcon>upload</mat-icon>
             <span matListItemTitle>Prześlij dokument</span>
           </mat-list-item>
+          <mat-list-item routerLink="/dashboard/documents/scan" routerLinkActive="active" (click)="sidenav.close()">
+            <mat-icon matListItemIcon>document_scanner</mat-icon>
+            <span matListItemTitle>Skanuj do PDF</span>
+          </mat-list-item>
         </mat-nav-list>
       </mat-sidenav>
 

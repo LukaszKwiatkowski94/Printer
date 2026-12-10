@@ -48,15 +48,20 @@ export class DocumentService {
      * Download document file
      */
     downloadDocument(id: number, filename: string): void {
-        this.http.get(`${this.apiUrl}/documents/${id}/download`, {
-            responseType: 'blob'
-        }).subscribe((blob) => {
+        this.getDocumentFile(id).subscribe((blob) => {
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
             a.download = filename;
             a.click();
             window.URL.revokeObjectURL(url);
+        });
+    }
+
+    /** Retrieve a protected document as a Blob for inline preview. */
+    getDocumentFile(id: number): Observable<Blob> {
+        return this.http.get(`${this.apiUrl}/documents/${id}/download`, {
+            responseType: 'blob'
         });
     }
 

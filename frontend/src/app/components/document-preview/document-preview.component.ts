@@ -1,6 +1,7 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -76,6 +77,31 @@ import { Document, DocumentLog } from '../../models/document.model';
                 <mat-icon>delete</mat-icon>
                 Usuń
               </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="file-preview-card">
+          <mat-card-header>
+            <mat-card-title>Podgląd dokumentu</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div *ngIf="isFileLoading" class="file-preview-loading" role="status">
+              <mat-spinner diameter="36"></mat-spinner>
+              <span>Ładowanie pliku…</span>
+            </div>
+            <div *ngIf="filePreviewError" class="file-preview-error" role="alert">
+              <mat-icon>error_outline</mat-icon>
+              <span>{{ filePreviewError }}</span>
+            </div>
+            <iframe *ngIf="!isFileLoading && !filePreviewError && previewKind === 'pdf' && safePreviewUrl"
+                    class="pdf-viewer" [src]="safePreviewUrl" [title]="'Podgląd PDF: ' + document.filename">
+            </iframe>
+            <img *ngIf="!isFileLoading && !filePreviewError && previewKind === 'image' && filePreviewUrl"
+                 class="image-viewer" [src]="filePreviewUrl" [alt]="'Podgląd dokumentu: ' + document.filename">
+            <div *ngIf="previewKind === 'unsupported'" class="preview-unavailable">
+              <mat-icon>description</mat-icon>
+              <span>Podgląd tego formatu nie jest dostępny. Pobierz plik, aby go otworzyć.</span>
             </div>
           </mat-card-content>
         </mat-card>
@@ -198,6 +224,49 @@ import { Document, DocumentLog } from '../../models/document.model';
       min-width: 0;
     }
 
+    .file-preview-card {
+      padding: 24px;
+      min-width: 0;
+    }
+
+    .pdf-viewer {
+      display: block;
+      width: 100%;
+      height: min(78vh, 960px);
+      min-height: 480px;
+      border: 1px solid #e0e0e0;
+      background: #f5f5f5;
+    }
+
+    .image-viewer {
+      display: block;
+      width: 100%;
+      max-height: 78vh;
+      object-fit: contain;
+      background: #f5f5f5;
+    }
+
+    .file-preview-loading,
+    .file-preview-error,
+    .preview-unavailable {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 180px;
+      color: #616161;
+      text-align: center;
+    }
+
+    .file-preview-error {
+      color: #b3261e;
+    }
+
+    .preview-unavailable mat-icon {
+      flex: 0 0 auto;
+      color: #00897b;
+    }
+
     mat-list {
       padding: 0;
     }
@@ -253,8 +322,14 @@ import { Document, DocumentLog } from '../../models/document.model';
       }
 
       .document-info,
+      .file-preview-card,
       .logs-card {
         padding: 16px;
+      }
+
+      .pdf-viewer {
+        height: 68vh;
+        min-height: 360px;
       }
 
       .info-grid {
@@ -272,47 +347,93 @@ import { Document, DocumentLog } from '../../models/document.model';
     }
   `]
 })
-export class DocumentPreviewComponent implements OnInit {
+export class DocumentPreviewComponent implements OnInit, OnDestroy {
   private documentService = inject(DocumentService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
+  private sanitizer = inject(DomSanitizer);
 
   document: Document | null = null;
   logs: DocumentLog[] = [];
   isLoading = true;
+  isFileLoading = false;
+  filePreviewError: string | null = null;
+  previewKind: 'pdf' | 'image' | 'unsupported' | null = null;
+  filePreviewUrl: string | null = null;
+  safePreviewUrl: SafeResourceUrl | null = null;
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
-      this.loadDocument(Number(id));
+    const documentId = Number(id);
+    if (!id || !Number.isSafeInteger(documentId) || documentId <= 0) {
+      this.isLoading = false;
+      return;
     }
+    this.loadDocument(documentId);
+  }
+
+  ngOnDestroy(): void {
+    this.releasePreviewUrl();
   }
 
   loadDocument(id: number): void {
     this.isLoading = true;
+    this.document = null;
+    this.logs = [];
+    this.clearPreviewState();
     this.documentService.getDocument(id).subscribe({
       next: (response) => {
         this.document = response.document;
-        this.loadLogs(id);
+        this.logs = response.document.logs ?? [];
+        this.isLoading = false;
+        this.loadFilePreview(response.document);
       },
       error: () => {
-        this.snackBar.open('Błąd ładowania dokumentu', 'Zamknij', { duration: 5000 });
+        this.filePreviewError = 'Nie udało się załadować dokumentu.';
         this.isLoading = false;
       }
     });
   }
 
-  loadLogs(id: number): void {
-    this.documentService.getDocumentLogs(id).subscribe({
-      next: (response) => {
-        this.logs = response.logs;
-        this.isLoading = false;
+  private loadFilePreview(document: Document): void {
+    const extension = document.filename.split('.').pop()?.toLowerCase() ?? '';
+    const imageTypes: Record<string, string> = {
+      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+    };
+    const imageMime = imageTypes[extension];
+    this.previewKind = extension === 'pdf' ? 'pdf' : imageMime ? 'image' : 'unsupported';
+    if (this.previewKind === 'unsupported') return;
+
+    this.isFileLoading = true;
+    this.filePreviewError = null;
+    this.documentService.getDocumentFile(document.id).subscribe({
+      next: (blob) => {
+        const mimeType = this.previewKind === 'pdf' ? 'application/pdf' : imageMime;
+        const previewBlob = blob.type === mimeType ? blob : new Blob([blob], { type: mimeType });
+        this.filePreviewUrl = URL.createObjectURL(previewBlob);
+        this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.filePreviewUrl);
+        this.isFileLoading = false;
       },
       error: () => {
-        this.isLoading = false;
-      }
+        this.isFileLoading = false;
+        this.filePreviewError = 'Nie udało się pobrać pliku do podglądu. Możesz spróbować pobrać go osobno.';
+      },
     });
+  }
+
+  private clearPreviewState(): void {
+    this.releasePreviewUrl();
+    this.isFileLoading = false;
+    this.filePreviewError = null;
+    this.previewKind = null;
+    this.safePreviewUrl = null;
+  }
+
+  private releasePreviewUrl(): void {
+    if (this.filePreviewUrl) URL.revokeObjectURL(this.filePreviewUrl);
+    this.filePreviewUrl = null;
+    this.safePreviewUrl = null;
   }
 
   getStatusLabel(status: string): string {

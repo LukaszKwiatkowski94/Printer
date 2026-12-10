@@ -29,6 +29,10 @@ export const routes: Routes = [
                 loadComponent: () => import('./components/document-upload/document-upload.component').then(m => m.DocumentUploadComponent)
             },
             {
+                path: 'documents/scan',
+                loadComponent: () => import('./components/document-scan/document-scan.component').then(m => m.DocumentScanComponent)
+            },
+            {
                 path: 'documents/:id',
                 loadComponent: () => import('./components/document-preview/document-preview.component').then(m => m.DocumentPreviewComponent)
             }

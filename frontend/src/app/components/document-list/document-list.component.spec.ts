@@ -1,0 +1,51 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { Document } from '../../models/document.model';
+import { DocumentService } from '../../services/document.service';
+import { DocumentListComponent } from './document-list.component';
+
+const sampleDocument: Document = {
+    id: 12,
+    user_id: 3,
+    filename: 'scan.pdf',
+    file_path: 'documents/user_3/scan.pdf',
+    status: 'uploaded',
+    created_at: '2026-11-16T12:00:00Z',
+    updated_at: '2026-11-16T12:00:00Z',
+    logs: [],
+};
+
+describe('DocumentListComponent', () => {
+    it('renders reachable action icons in the mobile list', async () => {
+        const documentService = {
+            getDocuments: vi.fn().mockReturnValue(of({ documents: [sampleDocument] })),
+            deleteDocument: vi.fn(),
+            downloadDocument: vi.fn(),
+            sendToPrinter: vi.fn(),
+        };
+        await TestBed.configureTestingModule({
+            imports: [DocumentListComponent],
+            providers: [
+                provideRouter([]),
+                { provide: DocumentService, useValue: documentService },
+                { provide: MatSnackBar, useValue: { open: vi.fn() } },
+            ],
+        }).compileComponents();
+
+        const fixture = TestBed.createComponent(DocumentListComponent);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const mobileList = fixture.nativeElement.querySelector('.mobile-document-list') as HTMLElement;
+        const actions = mobileList.querySelectorAll('.mobile-actions button');
+        expect(mobileList).toBeTruthy();
+        expect(actions.length).toBe(4);
+        expect(Array.from(actions).map((button) => button.getAttribute('aria-label'))).toEqual([
+            'Podgląd dokumentu', 'Pobierz dokument', 'Wydrukuj dokument', 'Usuń dokument',
+        ]);
+    });
+});

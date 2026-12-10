@@ -69,17 +69,17 @@ import { Document } from '../../models/document.model';
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>Akcje</th>
           <td mat-cell *matCellDef="let element">
-            <button mat-icon-button matTooltip="Podgląd" (click)="onPreview(element)">
+            <button mat-icon-button matTooltip="Podgląd" aria-label="Podgląd dokumentu" (click)="onPreview(element)">
               <mat-icon>visibility</mat-icon>
             </button>
-            <button mat-icon-button matTooltip="Pobierz" (click)="onDownload(element)">
+            <button mat-icon-button matTooltip="Pobierz" aria-label="Pobierz dokument" (click)="onDownload(element)">
               <mat-icon>download</mat-icon>
             </button>
             <button mat-icon-button matTooltip="Wydrukuj" color="primary" 
-                    (click)="onPrint(element)" [disabled]="element.status === 'completed'">
+                    aria-label="Wydrukuj dokument" (click)="onPrint(element)" [disabled]="element.status === 'completed'">
               <mat-icon>print</mat-icon>
             </button>
-            <button mat-icon-button matTooltip="Usuń" color="warn" (click)="onDelete(element)">
+            <button mat-icon-button matTooltip="Usuń" color="warn" aria-label="Usuń dokument" (click)="onDelete(element)">
               <mat-icon>delete</mat-icon>
             </button>
           </td>
@@ -89,6 +89,34 @@ import { Document } from '../../models/document.model';
         <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="table-row"></tr>
       </table>
         </div>
+
+      <div class="mobile-document-list" *ngIf="!isLoading && documents.length > 0">
+        <article class="mobile-document" *ngFor="let document of documents">
+          <div class="mobile-document-heading">
+            <mat-icon aria-hidden="true">description</mat-icon>
+            <strong>{{ document.filename }}</strong>
+          </div>
+          <div class="mobile-document-meta">
+            <mat-chip [ngClass]="'status-' + document.status">{{ getStatusLabel(document.status) }}</mat-chip>
+            <time>{{ document.created_at | date: 'mediumDate' }}</time>
+          </div>
+          <div class="mobile-actions" role="group" [attr.aria-label]="'Akcje dla ' + document.filename">
+            <button mat-icon-button matTooltip="Podgląd" aria-label="Podgląd dokumentu" (click)="onPreview(document)">
+              <mat-icon>visibility</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Pobierz" aria-label="Pobierz dokument" (click)="onDownload(document)">
+              <mat-icon>download</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Wydrukuj" aria-label="Wydrukuj dokument" color="primary"
+                    (click)="onPrint(document)" [disabled]="document.status === 'completed'">
+              <mat-icon>print</mat-icon>
+            </button>
+            <button mat-icon-button matTooltip="Usuń" aria-label="Usuń dokument" color="warn" (click)="onDelete(document)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        </article>
+      </div>
 
       <div *ngIf="!isLoading && documents.length === 0" class="empty-state">
         <mat-icon>description</mat-icon>
@@ -102,6 +130,7 @@ import { Document } from '../../models/document.model';
   styles: [`
     .document-list-container {
       padding: 24px;
+      min-width: 0;
     }
 
     .list-header {
@@ -128,6 +157,10 @@ import { Document } from '../../models/document.model';
       width: 100%;
       overflow-x: auto;
       overscroll-behavior-x: contain;
+    }
+
+    .mobile-document-list {
+      display: none;
     }
 
     .documents-table .mat-column-filename {
@@ -190,7 +223,7 @@ import { Document } from '../../models/document.model';
       margin: 0 4px;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 700px) {
       .document-list-container {
         padding: 16px 12px;
       }
@@ -207,6 +240,64 @@ import { Document } from '../../models/document.model';
         align-self: flex-start;
         min-height: 44px;
         white-space: normal;
+      }
+
+      .table-scroll {
+        display: none;
+      }
+
+      .mobile-document-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .mobile-document {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        padding: 14px;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+      }
+
+      .mobile-document-heading {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .mobile-document-heading mat-icon {
+        flex: 0 0 24px;
+        color: #00897b;
+      }
+
+      .mobile-document-heading strong {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .mobile-document-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        color: #616161;
+        font-size: 13px;
+      }
+
+      .mobile-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 4px;
+        padding-top: 6px;
+        border-top: 1px solid #eeeeee;
+      }
+
+      .mobile-actions button {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
       }
     }
   `]
