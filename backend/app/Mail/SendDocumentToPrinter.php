@@ -59,7 +59,7 @@ class SendDocumentToPrinter extends Mailable implements ShouldQueue
         }
 
         return [
-            Attachment::fromStoragePath('local', $this->document->file_path)
+            Attachment::fromStorageDisk('local', $this->document->file_path)
                 ->as($this->document->filename),
         ];
     }

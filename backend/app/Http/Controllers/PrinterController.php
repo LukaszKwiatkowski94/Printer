@@ -41,8 +41,8 @@ class PrinterController extends Controller
                 throw new \Exception('Printer email is not configured');
             }
 
-            // Send email with document attachment
-            Mail::to($printerEmail)->send(new SendDocumentToPrinter($document));
+            // Return SMTP errors to the user instead of reporting a queued message as sent.
+            Mail::to($printerEmail)->sendNow(new SendDocumentToPrinter($document));
 
             // Log successful send
             DocumentLog::create([
