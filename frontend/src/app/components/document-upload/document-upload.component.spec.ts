@@ -97,6 +97,64 @@ describe('DocumentUploadComponent scanner flow', () => {
         expect(scannerService.processImage).toHaveBeenLastCalledWith(image, false);
     });
 
+    it('enables PDF creation after all pages finish processing', async () => {
+        scannerService.processImage.mockResolvedValue(scanResult());
+        await component.addScanFiles([new File(['page'], 'page.jpg', { type: 'image/jpeg' })]);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const pdfButton = fixture.nativeElement.querySelector('.scan-footer button') as HTMLButtonElement;
+        expect(pdfButton.disabled).toBe(false);
+    });
+
+    it('rotates a page and refreshes the preview after async image work', async () => {
+        scannerService.processImage.mockResolvedValue(scanResult());
+        await component.addScanFiles([new File(['page'], 'page.jpg', { type: 'image/jpeg' })]);
+        const page = component.scanPages[0];
+        const previousPreviewUrl = page.previewUrl;
+        const originalResult = page.result;
+        fixture.detectChanges();
+        const preview = fixture.nativeElement.querySelector('.page-preview') as HTMLImageElement;
+        const previousPreviewSrc = preview.getAttribute('src');
+        const rotatedBlob = new Blob(['rotated'], { type: 'image/jpeg' });
+        const context = {
+            translate: vi.fn(),
+            rotate: vi.fn(),
+            drawImage: vi.fn(),
+        };
+        const canvas = {
+            width: 0,
+            height: 0,
+            getContext: vi.fn(() => context),
+            toBlob: (callback: BlobCallback) => callback(rotatedBlob),
+        };
+        class MockImage {
+            naturalWidth = 100;
+            naturalHeight = 140;
+            decode = vi.fn().mockResolvedValue(undefined);
+            src = '';
+        }
+        const originalCreateElement = document.createElement.bind(document);
+        const createElement = vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+            if (tagName === 'canvas') return canvas as unknown as HTMLCanvasElement;
+            return originalCreateElement(tagName);
+        });
+        vi.stubGlobal('Image', MockImage);
+
+        await component.rotatePage(page);
+        await fixture.whenStable();
+
+        expect(context.rotate).toHaveBeenCalledWith(Math.PI / 2);
+        expect(page.result?.image).toBe(rotatedBlob);
+        expect(page.result?.width).toBe(originalResult?.height);
+        expect(page.result?.height).toBe(originalResult?.width);
+        expect(page.previewUrl).not.toBe(previousPreviewUrl);
+        expect(preview.getAttribute('src')).not.toBe(previousPreviewSrc);
+
+        createElement.mockRestore();
+        vi.unstubAllGlobals();
+    });
+
     it('waits for the user to upload a generated PDF', async () => {
         scannerService.processImage.mockResolvedValue(scanResult());
         const firstPdf = new File(['%PDF-1'], 'scan-1.pdf', { type: 'application/pdf' });

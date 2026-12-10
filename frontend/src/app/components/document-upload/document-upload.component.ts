@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -111,7 +111,7 @@ interface ScanPage {
                     Nie wykryto krawędzi. Użyto całego zdjęcia.
                   </p>
                   <div class="page-tools">
-                    <button mat-button type="button" (click)="rotatePage(page)" [disabled]="isUploading || isCreatingPdf">
+                    <button mat-button type="button" (click)="rotatePage(page)" [disabled]="page.isProcessing || isUploading || isCreatingPdf">
                       <mat-icon>rotate_right</mat-icon> Obróć
                     </button>
                     <button mat-button type="button" (click)="beginCropEdit(page)" [disabled]="isUploading || isCreatingPdf">
@@ -155,7 +155,7 @@ interface ScanPage {
 
             <div *ngIf="scanPages.length > 0" class="scan-footer">
               <button mat-raised-button color="primary" type="button" (click)="createScannedPdf()"
-                      [disabled]="isProcessingImages || isCreatingPdf || isUploading">
+                      [disabled]="isProcessingImages() || scanPages.some(page => page.isProcessing || !page.result) || isCreatingPdf || isUploading">
                 <mat-icon>picture_as_pdf</mat-icon>
                 {{ isCreatingPdf ? 'Tworzenie PDF…' : 'Utwórz PDF' }}
               </button>
@@ -515,6 +515,7 @@ export class DocumentUploadComponent implements OnDestroy {
   private scannerService = inject(DocumentScannerService);
   private snackBar = inject(MatSnackBar);
   private router = inject(Router);
+  private changeDetectorRef = inject(ChangeDetectorRef);
 
   selectedFile: File | null = null;
   isUploading = false;
@@ -684,6 +685,7 @@ export class DocumentUploadComponent implements OnDestroy {
       this.showError(error);
     } finally {
       page.isProcessing = false;
+      this.changeDetectorRef.markForCheck();
     }
   }
 
@@ -727,6 +729,7 @@ export class DocumentUploadComponent implements OnDestroy {
       this.showError(error);
     } finally {
       page.isProcessing = false;
+      this.changeDetectorRef.markForCheck();
     }
   }
 
@@ -776,6 +779,7 @@ export class DocumentUploadComponent implements OnDestroy {
       this.showError(error);
     } finally {
       this.isCreatingPdf = false;
+      this.changeDetectorRef.markForCheck();
     }
   }
 
@@ -793,6 +797,7 @@ export class DocumentUploadComponent implements OnDestroy {
       this.showError(error);
     } finally {
       page.isProcessing = false;
+      this.changeDetectorRef.markForCheck();
     }
   }
 
