@@ -163,7 +163,14 @@ npm test
 npm run build
 ```
 
-## Licencja
+## Licencja i zależności zewnętrzne
 
-Repozytorium nie zawiera projektu licencji na poziomie całego kodu aplikacji.
-Licencje zależności należy sprawdzać osobno przed dystrybucją.
+Kod aplikacji Printer jest objęty licencją MIT. Pełne warunki znajdują się w
+[LICENSE](LICENSE).
+
+Zależności zewnętrzne zachowują własne licencje i powiadomienia prawne.
+Spis pakietów, licencji i obowiązków dystrybucyjnych znajduje się w
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Przed dystrybucją sprawdź licencje zainstalowanych pakietów i zaktualizuj
+powiadomienia po zmianie zależności lub zasobów.

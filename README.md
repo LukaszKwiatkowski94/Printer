@@ -153,9 +153,14 @@ npm test
 npm run build
 ```
 
-## License
+## License and Third-Party Notices
 
-This repository does not contain a project-level license file.
-The presence of MIT dependencies does not automatically license the Printer
-application source code. Review dependency licenses and add a project license
-before public distribution.
+The Printer application source is licensed under the MIT License. The full terms
+are in [LICENSE](LICENSE).
+
+Third-party software retains its own licenses and notices. The package inventory,
+license groups, and redistribution obligations are described in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Before redistribution, review installed package license files and rebuild the
+notices whenever dependencies or bundled assets change.
