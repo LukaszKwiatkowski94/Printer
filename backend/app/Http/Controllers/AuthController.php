@@ -95,4 +95,49 @@ class AuthController extends Controller
             'message' => 'User logged out successfully',
         ], 200);
     }
+
+    public function printerSettings(Request $request)
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'printer_emails' => $user->printer_emails ?? [],
+            'include_email_body' => $user->include_email_body,
+        ]);
+    }
+
+    public function updatePrinterSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'printer_emails' => 'present|array|max:20',
+            'printer_emails.*' => 'required|email:rfc|max:255',
+            'include_email_body' => 'required|boolean',
+        ]);
+
+        $printerEmails = array_values(array_unique(array_map(
+            fn(string $email) => mb_strtolower(trim($email)),
+            $validated['printer_emails']
+        )));
+
+        $reservedDomains = ['example.com', 'example.net', 'example.org', 'invalid'];
+        foreach ($printerEmails as $printerEmail) {
+            $domain = substr(strrchr($printerEmail, '@'), 1);
+            if (in_array($domain, $reservedDomains, true)) {
+                throw ValidationException::withMessages([
+                    'printer_emails' => ['Adres musi prowadzić do istniejącej skrzynki pocztowej, a nie domeny testowej.'],
+                ]);
+            }
+        }
+
+        $request->user()->update([
+            'printer_emails' => $printerEmails,
+            'include_email_body' => $validated['include_email_body'],
+        ]);
+
+        return response()->json([
+            'message' => 'Ustawienia drukarki zostały zapisane',
+            'printer_emails' => $printerEmails,
+            'include_email_body' => $validated['include_email_body'],
+        ]);
+    }
 }

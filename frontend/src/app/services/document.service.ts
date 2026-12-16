@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Document, DocumentResponse, DocumentLog } from '../models/document.model';
+import { PrinterSettings } from '../models/auth.model';
 
 @Injectable({
     providedIn: 'root'
@@ -65,13 +66,17 @@ export class DocumentService {
         });
     }
 
+    getPrinterSettings(): Observable<PrinterSettings> {
+        return this.http.get<PrinterSettings>(`${this.apiUrl}/user/printer-settings`);
+    }
+
     /**
      * Send document to printer
      */
-    sendToPrinter(id: number): Observable<{ message: string; document: Document }> {
+    sendToPrinter(id: number, printerEmail?: string): Observable<{ message: string; document: Document }> {
         return this.http.post<{ message: string; document: Document }>(
             `${this.apiUrl}/documents/${id}/print`,
-            {}
+            printerEmail ? { printer_email: printerEmail } : {}
         );
     }
 

@@ -33,6 +33,10 @@ export const routes: Routes = [
                 loadComponent: () => import('./components/document-scan/document-scan.component').then(m => m.DocumentScanComponent)
             },
             {
+                path: 'settings',
+                loadComponent: () => import('./components/printer-settings/printer-settings.component').then(m => m.PrinterSettingsComponent)
+            },
+            {
                 path: 'documents/:id',
                 loadComponent: () => import('./components/document-preview/document-preview.component').then(m => m.DocumentPreviewComponent)
             }

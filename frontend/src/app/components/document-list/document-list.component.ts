@@ -8,9 +8,11 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { RouterLink, Router } from '@angular/router';
 import { DocumentService } from '../../services/document.service';
 import { Document } from '../../models/document.model';
+import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/printer-recipient-dialog.component';
 
 @Component({
   selector: 'app-document-list',
@@ -25,6 +27,7 @@ import { Document } from '../../models/document.model';
     MatChipsModule,
     MatPaginatorModule,
     MatTooltipModule,
+    MatDialogModule,
     RouterLink
   ],
   template: `
@@ -307,6 +310,7 @@ export class DocumentListComponent implements OnInit {
   private snackBar = inject(MatSnackBar);
   private router = inject(Router);
   private changeDetectorRef = inject(ChangeDetectorRef);
+  private dialog = inject(MatDialog);
 
   documents: Document[] = [];
   isLoading = true;
@@ -359,9 +363,39 @@ export class DocumentListComponent implements OnInit {
       return;
     }
 
-    this.documentService.sendToPrinter(document.id).subscribe({
+    this.documentService.getPrinterSettings().subscribe({
+      next: (settings) => {
+        if (settings.printer_emails.length === 0) {
+          this.snackBar.open('Najpierw skonfiguruj adres drukarki w ustawieniach', 'Zamknij', { duration: 5000 });
+          return;
+        }
+
+        if (settings.printer_emails.length === 1) {
+          this.sendToPrinter(document, settings.printer_emails[0]);
+          return;
+        }
+
+        const dialogRef = this.dialog.open(PrinterRecipientDialogComponent, {
+          data: { emails: settings.printer_emails },
+          width: '480px'
+        });
+
+        dialogRef.afterClosed().subscribe((printerEmail: string | undefined) => {
+          if (printerEmail) {
+            this.sendToPrinter(document, printerEmail);
+          }
+        });
+      },
+      error: () => {
+        this.snackBar.open('Nie udało się pobrać ustawień drukarki', 'Zamknij', { duration: 5000 });
+      }
+    });
+  }
+
+  private sendToPrinter(document: Document, printerEmail: string): void {
+    this.documentService.sendToPrinter(document.id, printerEmail).subscribe({
       next: () => {
-        this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
+        this.snackBar.open('Dokument przekazany serwerowi pocztowemu', 'Zamknij', { duration: 3000 });
         this.loadDocuments();
         this.changeDetectorRef.markForCheck();
       },

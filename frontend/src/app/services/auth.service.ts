@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
-import { AuthResponse, LoginRequest, RegisterRequest, User } from '../models/auth.model';
+import { AuthResponse, LoginRequest, PrinterSettings, RegisterRequest, UpdatePrinterSettingsRequest, User } from '../models/auth.model';
 
 @Injectable({
     providedIn: 'root'
@@ -54,6 +54,17 @@ export class AuthService {
                 this.userSubject.next(response.user);
                 this.isAuthenticatedSubject.next(true);
             })
+        );
+    }
+
+    getPrinterSettings(): Observable<PrinterSettings> {
+        return this.http.get<PrinterSettings>(`${this.apiUrl}/user/printer-settings`);
+    }
+
+    updatePrinterSettings(settings: UpdatePrinterSettingsRequest): Observable<PrinterSettings & { message: string }> {
+        return this.http.put<PrinterSettings & { message: string }>(
+            `${this.apiUrl}/user/printer-settings`,
+            settings
         );
     }
 

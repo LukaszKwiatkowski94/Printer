@@ -81,5 +81,7 @@ php e2e_test.php
 - `GET /api/documents/{id}/download` - Pobieranie pliku (protected)
 
 **Printer:**
-- `POST /api/documents/{id}/print` - Wysłanie do drukarki (protected)
+- `GET /api/user/printer-settings` - Ustawienia adresów drukarki i treści maila (protected)
+- `PUT /api/user/printer-settings` - Aktualizacja ustawień drukarki (protected)
+- `POST /api/documents/{id}/print` - Wysłanie do drukarki. Przy wielu adresach wymagane jest `printer_email`; przy jednym adresie jest wybierany automatycznie (protected)
 - `GET /api/documents/{id}/logs` - Historia wysyłek (protected)

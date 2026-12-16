@@ -23,3 +23,13 @@ export interface RegisterRequest {
     password: string;
     password_confirmation: string;
 }
+
+export interface PrinterSettings {
+    printer_emails: string[];
+    include_email_body: boolean;
+}
+
+export interface UpdatePrinterSettingsRequest {
+    printer_emails: string[];
+    include_email_body: boolean;
+}

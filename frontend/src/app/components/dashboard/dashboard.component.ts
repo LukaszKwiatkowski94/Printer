@@ -61,6 +61,10 @@ import { AuthService } from '../../services/auth.service';
             <mat-icon matListItemIcon>document_scanner</mat-icon>
             <span matListItemTitle>Skanuj do PDF</span>
           </mat-list-item>
+          <mat-list-item routerLink="/dashboard/settings" routerLinkActive="active" (click)="sidenav.close()">
+            <mat-icon matListItemIcon>settings</mat-icon>
+            <span matListItemTitle>Ustawienia drukarki</span>
+          </mat-list-item>
         </mat-nav-list>
       </mat-sidenav>
 

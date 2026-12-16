@@ -11,8 +11,10 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatListModule } from '@angular/material/list';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { DocumentService } from '../../services/document.service';
 import { Document, DocumentLog } from '../../models/document.model';
+import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/printer-recipient-dialog.component';
 
 @Component({
   selector: 'app-document-preview',
@@ -26,7 +28,8 @@ import { Document, DocumentLog } from '../../models/document.model';
     MatProgressSpinnerModule,
     MatListModule,
     MatSnackBarModule,
-    MatChipsModule
+    MatChipsModule,
+    MatDialogModule
   ],
   template: `
     <div class="preview-container">
@@ -356,6 +359,7 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
   private sanitizer = inject(DomSanitizer);
   private changeDetectorRef = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
+  private dialog = inject(MatDialog);
 
   document: Document | null = null;
   logs: DocumentLog[] = [];
@@ -508,21 +512,54 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
       if (alreadySent && !confirm('Ten dokument był już wysłany do drukowania. Czy chcesz wydrukować go ponownie?')) {
         return;
       }
-      this.documentService.sendToPrinter(this.document.id).subscribe({
-        next: () => {
-          this.snackBar.open('Dokument wysłany do drukarki!', 'Zamknij', { duration: 3000 });
-          if (this.document) {
-            this.loadDocument(this.document.id);
+
+      this.documentService.getPrinterSettings().subscribe({
+        next: (settings) => {
+          if (settings.printer_emails.length === 0) {
+            this.snackBar.open('Najpierw skonfiguruj adres drukarki w ustawieniach', 'Zamknij', { duration: 5000 });
+            return;
           }
-          this.changeDetectorRef.markForCheck();
+
+          if (settings.printer_emails.length === 1) {
+            this.sendToPrinter(settings.printer_emails[0]);
+            return;
+          }
+
+          const dialogRef = this.dialog.open(PrinterRecipientDialogComponent, {
+            data: { emails: settings.printer_emails },
+            width: '480px'
+          });
+
+          dialogRef.afterClosed().subscribe((printerEmail: string | undefined) => {
+            if (printerEmail) {
+              this.sendToPrinter(printerEmail);
+            }
+          });
         },
-        error: (error) => {
-          const message = error.error?.error || 'Błąd wysyłania dokumentu';
-          this.snackBar.open(message, 'Zamknij', { duration: 5000 });
-          this.changeDetectorRef.markForCheck();
+        error: () => {
+          this.snackBar.open('Nie udało się pobrać ustawień drukarki', 'Zamknij', { duration: 5000 });
         }
       });
     }
+  }
+
+  private sendToPrinter(printerEmail: string): void {
+    if (!this.document) return;
+
+    this.documentService.sendToPrinter(this.document.id, printerEmail).subscribe({
+      next: () => {
+        this.snackBar.open('Dokument przekazany serwerowi pocztowemu', 'Zamknij', { duration: 3000 });
+        if (this.document) {
+          this.loadDocument(this.document.id);
+        }
+        this.changeDetectorRef.markForCheck();
+      },
+      error: (error) => {
+        const message = error.error?.error || 'Błąd wysyłania dokumentu';
+        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+        this.changeDetectorRef.markForCheck();
+      }
+    });
   }
 
   onDelete(): void {

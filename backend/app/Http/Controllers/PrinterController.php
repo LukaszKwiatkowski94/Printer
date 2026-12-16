@@ -34,15 +34,39 @@ class PrinterController extends Controller
         }
 
         try {
-            // Get printer email from configuration
-            $printerEmail = config('app.printer_email');
+            $user = $request->user();
+            $printerEmails = $user->printer_emails ?? [];
 
-            if (!$printerEmail) {
-                throw new \Exception('Printer email is not configured');
+            if (count($printerEmails) === 0) {
+                return response()->json([
+                    'error' => 'Nie skonfigurowano adresu drukarki w ustawieniach konta',
+                ], 422);
+            }
+
+            $printerEmail = $request->input('printer_email');
+
+            if (count($printerEmails) === 1) {
+                $printerEmail = $printerEmails[0];
+            } elseif (!$printerEmail) {
+                return response()->json([
+                    'error' => 'Wybierz jeden adres drukarki',
+                ], 422);
+            }
+
+            $printerEmail = mb_strtolower(trim((string) $printerEmail));
+            $printerEmails = array_map(fn(string $email) => mb_strtolower(trim($email)), $printerEmails);
+
+            if (!in_array($printerEmail, $printerEmails, true)) {
+                return response()->json([
+                    'error' => 'Wybrany adres nie należy do ustawień drukarki konta',
+                ], 422);
             }
 
             // Return SMTP errors to the user instead of reporting a queued message as sent.
-            Mail::to($printerEmail)->sendNow(new SendDocumentToPrinter($document));
+            Mail::to($printerEmail)->sendNow(new SendDocumentToPrinter(
+                $document,
+                (bool) $user->include_email_body
+            ));
 
             // Log successful send
             DocumentLog::create([
@@ -56,7 +80,7 @@ class PrinterController extends Controller
             $document->update(['status' => 'completed']);
 
             return response()->json([
-                'message' => 'Dokument został wysłany do drukarki',
+                'message' => 'Dokument został przekazany serwerowi pocztowemu',
                 'document' => $document,
             ], 200);
         } catch (\Exception $e) {

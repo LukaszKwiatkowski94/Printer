@@ -27,6 +27,25 @@ class SendDocumentToPrinterTest extends TestCase
         $this->assertSame('report.pdf', $attachments[0]->as);
     }
 
+    public function test_subject_contains_document_id(): void
+    {
+        $document = new Document();
+        $document->forceFill(['id' => 42, 'filename' => 'report.pdf']);
+
+        $this->assertSame('Wydruk #42', (new SendDocumentToPrinter($document))->envelope()->subject);
+    }
+
+    public function test_body_can_be_disabled(): void
+    {
+        $document = new Document();
+        $document->forceFill(['filename' => 'report.pdf']);
+
+        $content = (new SendDocumentToPrinter($document, false))->content();
+
+        $this->assertSame('emails.send-document-to-printer-empty', $content->view);
+        $this->assertNull($content->html);
+    }
+
     public function test_email_view_renders_without_the_unregistered_mail_namespace(): void
     {
         $html = view('emails.send-document-to-printer', [

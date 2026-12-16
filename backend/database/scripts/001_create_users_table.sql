@@ -4,6 +4,8 @@ CREATE TABLE IF NOT EXISTS users (
   name VARCHAR(255) NOT NULL,
   email VARCHAR(255) NOT NULL UNIQUE,
   email_verified_at TIMESTAMP NULL,
+  printer_emails JSON NULL,
+  include_email_body BOOLEAN NOT NULL DEFAULT TRUE,
   password VARCHAR(255) NOT NULL,
   remember_token VARCHAR(100) NULL,
   created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,

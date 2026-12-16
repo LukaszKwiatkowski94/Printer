@@ -20,7 +20,8 @@ class SendDocumentToPrinter extends Mailable implements ShouldQueue
      * Create a new message instance.
      */
     public function __construct(
-        private Document $document
+        private Document $document,
+        private bool $includeEmailBody = true
     ) {}
 
     /**
@@ -29,7 +30,7 @@ class SendDocumentToPrinter extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Drukuj: {$this->document->filename}",
+            subject: "Wydruk #{$this->document->id}",
         );
     }
 
@@ -38,6 +39,10 @@ class SendDocumentToPrinter extends Mailable implements ShouldQueue
      */
     public function content(): Content
     {
+        if (!$this->includeEmailBody) {
+            return new Content(view: 'emails.send-document-to-printer-empty');
+        }
+
         return new Content(
             view: 'emails.send-document-to-printer',
             with: [

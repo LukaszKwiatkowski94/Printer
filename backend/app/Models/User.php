@@ -23,6 +23,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'printer_emails',
+        'include_email_body',
     ];
 
     /**
@@ -45,6 +47,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'printer_emails' => 'array',
+            'include_email_body' => 'boolean',
         ];
     }
 
