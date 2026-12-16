@@ -57,8 +57,15 @@ npm start -- --host 0.0.0.0
 
 ## Inicjalizacja bazy danych
 
-Skrypty SQL są dostępne w `backend/database/scripts/`.
-Jednorazowo można uruchomić:
+Skrypty SQL są dostępne w `backend/database/scripts/`. Do aktualnego schematu
+aplikacji preferuj migracje Laravel:
+
+```bash
+cd backend
+php artisan migrate
+```
+
+Skrypt SQL jest dostępny jako opcja lokalnego, odrębnego inicjalizatora:
 
 ```bash
 cd backend
@@ -66,24 +73,7 @@ php init_db.php
 ```
 
 `init_db.php` wykonuje wyłącznie skrypty SQL i nie uruchamia migracji Laravel.
-Nie gwarantuje pełnego schematu dodanego przez wszystkie migracje.
-
-Migracje Laravel uruchamia się osobno:
-
-```bash
-cd backend
-php artisan migrate
-```
-
-## Ostrzeżenie o migracjach
-
-Istnieją dwa pliki migracji tworzące tę samą tabelę `personal_access_tokens`:
-
-- `2026_11_16_223351_create_personal_access_tokens_table.php`
-- `2026_11_16_223357_create_personal_access_tokens_table.php`
-
-Oba pliki mogą próbować utworzyć tę samą tabelę na czystej bazie.
-Przed uruchomieniem migracji usuń duplikat lub scal oba migracje.
+Używaj go tylko, gdy SQL jest wybranym mechanizmem inicjalizacji.
 
 ## Ustawienia drukarek
 

@@ -56,36 +56,25 @@ npm start -- --host 0.0.0.0
 
 ## Database Initialization
 
-The repository contains standalone SQL initialization scripts in
+The repository contains SQL initialization scripts in
 `backend/database/scripts/` and Laravel migrations in
-`backend/database/migrations/`.
-
-Run the standalone initializer once:
-
-```bash
-cd backend
-php init_db.php
-```
-
-`init_db.php` executes SQL scripts only. It does not run Laravel migrations
-and does not provide a complete migration state for every table.
-
-For the migration-managed schema, run:
+`backend/database/migrations/`. For the current application schema, prefer
+Laravel migrations:
 
 ```bash
 cd backend
 php artisan migrate
 ```
 
-## Migration Warning
+The standalone initializer is available only for local SQL-based setup:
 
-Two migrations create the `personal_access_tokens` table:
+```bash
+cd backend
+php init_db.php
+```
 
-- `2026_11_16_223351_create_personal_access_tokens_table.php`
-- `2026_11_16_223357_create_personal_access_tokens_table.php`
-
-Running both against a new database can attempt to create the same table twice.
-Resolve the duplicate migration before running a clean migration setup.
+`init_db.php` executes SQL scripts only. It does not run Laravel migrations;
+use it only when the SQL initialization is the intended setup method.
 
 ## Printer Settings
 
