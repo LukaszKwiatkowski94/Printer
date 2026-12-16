@@ -40,7 +40,6 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
       <span class="toolbar-title">Printer App</span>
       <span class="spacer"></span>
       <app-language-switcher></app-language-switcher>
-      <span class="user-info">{{ (authService.user$ | async)?.name }}</span>
       <button mat-icon-button [matMenuTriggerFor]="menu" class="user-menu">
         <mat-icon>account_circle</mat-icon>
       </button>
@@ -123,14 +122,6 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
       flex: 1 1 auto;
     }
 
-    .user-info {
-      margin-right: 16px;
-      font-size: 14px;
-      max-width: 30vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
 
     .menu-button {
       margin-right: 8px;
@@ -166,9 +157,6 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
         font-size: 16px;
       }
 
-      .user-info {
-        display: none;
-      }
 
       .menu-button {
         margin-right: 0;
