@@ -81,11 +81,17 @@ export class AuthService {
      * Logout user
      */
     logout(): Observable<{ message: string }> {
+        const token = this.getToken();
+
         this.clearToken();
         this.userSubject.next(null);
         this.isAuthenticatedSubject.next(false);
 
-        return this.http.post<{ message: string }>(`${this.apiUrl}/auth/logout`, {});
+        return this.http.post<{ message: string }>(
+            `${this.apiUrl}/auth/logout`,
+            {},
+            token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
+        );
     }
 
     /**

@@ -193,10 +193,13 @@ export class DashboardComponent implements OnInit {
   }
 
   onLogout(): void {
-    this.authService.logout().subscribe({
+    const logoutRequest = this.authService.logout();
+
+    void this.router.navigate(['/login']);
+
+    logoutRequest.subscribe({
       next: () => {
         this.snackBar.open(this.languageService.translate('auth.logoutSuccess'), this.languageService.translate('common.close'), { duration: 3000 });
-        this.router.navigate(['/login']);
       }
     });
   }
