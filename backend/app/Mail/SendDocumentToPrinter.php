@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Document;
+use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -21,7 +22,9 @@ class SendDocumentToPrinter extends Mailable implements ShouldQueue
      */
     public function __construct(
         private Document $document,
-        private bool $includeEmailBody = true
+        private bool $includeEmailBody = true,
+        private ?int $printId = null,
+        private ?CarbonImmutable $sentAt = null
     ) {}
 
     /**
@@ -29,8 +32,18 @@ class SendDocumentToPrinter extends Mailable implements ShouldQueue
      */
     public function envelope(): Envelope
     {
+        $printId = $this->printId ?? 0;
+        $sentAt = $this->sentAt ?? CarbonImmutable::now();
+
         return new Envelope(
-            subject: "Wydruk #{$this->document->id}",
+            subject: sprintf(
+                'Wydruk #%d/%d/%s/%s/%s',
+                $printId,
+                $this->document->id,
+                $sentAt->format('Y'),
+                $sentAt->format('m'),
+                $sentAt->format('d')
+            ),
         );
     }
 

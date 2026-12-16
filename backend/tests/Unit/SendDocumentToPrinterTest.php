@@ -27,12 +27,19 @@ class SendDocumentToPrinterTest extends TestCase
         $this->assertSame('report.pdf', $attachments[0]->as);
     }
 
-    public function test_subject_contains_document_id(): void
+    public function test_subject_contains_print_document_and_date_ids(): void
     {
         $document = new Document();
         $document->forceFill(['id' => 42, 'filename' => 'report.pdf']);
 
-        $this->assertSame('Wydruk #42', (new SendDocumentToPrinter($document))->envelope()->subject);
+        $mail = new SendDocumentToPrinter(
+            $document,
+            true,
+            123,
+            \Carbon\CarbonImmutable::create(2026, 12, 16, 12, 0, 0)
+        );
+
+        $this->assertSame('Wydruk #123/42/2026/12/16', $mail->envelope()->subject);
     }
 
     public function test_body_can_be_disabled(): void

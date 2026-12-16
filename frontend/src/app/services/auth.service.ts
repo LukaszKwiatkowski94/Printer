@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
-import { AuthResponse, LoginRequest, PrinterSettings, RegisterRequest, UpdatePrinterSettingsRequest, User } from '../models/auth.model';
+import { AuthResponse, LoginRequest, PrinterSetting, PrinterSettingRequest, PrinterSettings, RegisterRequest, User } from '../models/auth.model';
 
 @Injectable({
     providedIn: 'root'
@@ -58,11 +58,22 @@ export class AuthService {
         return this.http.get<PrinterSettings>(`${this.apiUrl}/user/printer-settings`);
     }
 
-    updatePrinterSettings(settings: UpdatePrinterSettingsRequest): Observable<PrinterSettings & { message: string }> {
-        return this.http.put<PrinterSettings & { message: string }>(
+    createPrinterSetting(settings: PrinterSettingRequest): Observable<{ message: string; printer_setting: PrinterSetting }> {
+        return this.http.post<{ message: string; printer_setting: PrinterSetting }>(
             `${this.apiUrl}/user/printer-settings`,
             settings
         );
+    }
+
+    updatePrinterSetting(id: number, settings: PrinterSettingRequest): Observable<{ message: string; printer_setting: PrinterSetting }> {
+        return this.http.put<{ message: string; printer_setting: PrinterSetting }>(
+            `${this.apiUrl}/user/printer-settings/${id}`,
+            settings
+        );
+    }
+
+    deletePrinterSetting(id: number): Observable<{ message: string }> {
+        return this.http.delete<{ message: string }>(`${this.apiUrl}/user/printer-settings/${id}`);
     }
 
     /**

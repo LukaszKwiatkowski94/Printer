@@ -25,7 +25,9 @@ Route::middleware('auth:sanctum')->group(function () {
         return $request->user();
     });
     Route::get('/user/printer-settings', [AuthController::class, 'printerSettings']);
-    Route::put('/user/printer-settings', [AuthController::class, 'updatePrinterSettings']);
+    Route::post('/user/printer-settings', [AuthController::class, 'storePrinterSetting']);
+    Route::put('/user/printer-settings/{printerSetting}', [AuthController::class, 'updatePrinterSetting']);
+    Route::delete('/user/printer-settings/{printerSetting}', [AuthController::class, 'destroyPrinterSetting']);
 
     // Documents CRUD
     Route::get('/documents', [DocumentController::class, 'index']);

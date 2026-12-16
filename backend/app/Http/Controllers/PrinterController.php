@@ -35,44 +35,51 @@ class PrinterController extends Controller
 
         try {
             $user = $request->user();
-            $printerEmails = $user->printer_emails ?? [];
+            $printerSettings = $user->printerSettings()->orderBy('id')->get();
 
-            if (count($printerEmails) === 0) {
+            if ($printerSettings->isEmpty()) {
                 return response()->json([
-                    'error' => 'Nie skonfigurowano adresu drukarki w ustawieniach konta',
+                    'error' => 'Nie skonfigurowano drukarki w ustawieniach konta',
                 ], 422);
             }
 
-            $printerEmail = $request->input('printer_email');
+            $printerSettingId = $request->integer('printer_setting_id');
 
-            if (count($printerEmails) === 1) {
-                $printerEmail = $printerEmails[0];
-            } elseif (!$printerEmail) {
+            if ($printerSettings->count() === 1) {
+                $printerSetting = $printerSettings->first();
+            } elseif (!$printerSettingId) {
                 return response()->json([
-                    'error' => 'Wybierz jeden adres drukarki',
+                    'error' => 'Wybierz jedną drukarkę',
+                ], 422);
+            } else {
+                $printerSetting = $printerSettings->firstWhere('id', $printerSettingId);
+            }
+
+            if (!$printerSetting) {
+                return response()->json([
+                    'error' => 'Wybrana drukarka nie należy do tego konta',
                 ], 422);
             }
 
-            $printerEmail = mb_strtolower(trim((string) $printerEmail));
-            $printerEmails = array_map(fn(string $email) => mb_strtolower(trim($email)), $printerEmails);
-
-            if (!in_array($printerEmail, $printerEmails, true)) {
-                return response()->json([
-                    'error' => 'Wybrany adres nie należy do ustawień drukarki konta',
-                ], 422);
-            }
+            $sentAt = now()->toImmutable();
+            $printLog = DocumentLog::create([
+                'document_id' => $document->id,
+                'status' => 'pending',
+                'sent_at' => null,
+                'error_message' => null,
+            ]);
 
             // Return SMTP errors to the user instead of reporting a queued message as sent.
-            Mail::to($printerEmail)->sendNow(new SendDocumentToPrinter(
+            Mail::to($printerSetting->email)->sendNow(new SendDocumentToPrinter(
                 $document,
-                (bool) $user->include_email_body
+                (bool) $printerSetting->include_email_body,
+                $printLog->id,
+                $sentAt
             ));
 
-            // Log successful send
-            DocumentLog::create([
-                'document_id' => $document->id,
+            $printLog->update([
                 'status' => 'sent',
-                'sent_at' => now(),
+                'sent_at' => $sentAt,
                 'error_message' => null,
             ]);
 
@@ -84,13 +91,20 @@ class PrinterController extends Controller
                 'document' => $document,
             ], 200);
         } catch (\Exception $e) {
-            // Log failed send
-            DocumentLog::create([
-                'document_id' => $document->id,
-                'status' => 'failed',
-                'sent_at' => null,
-                'error_message' => $e->getMessage(),
-            ]);
+            if (isset($printLog)) {
+                $printLog->update([
+                    'status' => 'failed',
+                    'sent_at' => null,
+                    'error_message' => $e->getMessage(),
+                ]);
+            } else {
+                DocumentLog::create([
+                    'document_id' => $document->id,
+                    'status' => 'failed',
+                    'sent_at' => null,
+                    'error_message' => $e->getMessage(),
+                ]);
+            }
 
             // Update document status
             $document->update(['status' => 'failed']);

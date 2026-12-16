@@ -11,15 +11,15 @@ import { FormsModule } from '@angular/forms';
     template: `
     <h2 mat-dialog-title>Wybierz drukarkę</h2>
     <mat-dialog-content>
-      <mat-radio-group [(ngModel)]="selectedEmail" class="recipient-list">
-        @for (email of data.emails; track email) {
-          <mat-radio-button [value]="email">{{ email }}</mat-radio-button>
+      <mat-radio-group [(ngModel)]="selectedPrinterId" class="recipient-list">
+        @for (printer of data.printers; track printer.id) {
+          <mat-radio-button [value]="printer.id">{{ printer.name }} — {{ printer.email }}</mat-radio-button>
         }
       </mat-radio-group>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button (click)="dialogRef.close()">Anuluj</button>
-      <button mat-raised-button color="primary" [disabled]="!selectedEmail" (click)="dialogRef.close(selectedEmail)">
+      <button mat-raised-button color="primary" [disabled]="!selectedPrinterId" (click)="dialogRef.close(selectedPrinterId)">
         Wydrukuj
       </button>
     </mat-dialog-actions>
@@ -34,12 +34,12 @@ import { FormsModule } from '@angular/forms';
   `]
 })
 export class PrinterRecipientDialogComponent {
-    selectedEmail: string;
+    selectedPrinterId: number | null;
 
     constructor(
         public dialogRef: MatDialogRef<PrinterRecipientDialogComponent>,
-        @Inject(MAT_DIALOG_DATA) public data: { emails: string[] }
+        @Inject(MAT_DIALOG_DATA) public data: { printers: import('../../models/auth.model').PrinterSetting[] }
     ) {
-        this.selectedEmail = data.emails[0] ?? '';
+        this.selectedPrinterId = data.printers[0]?.id ?? null;
     }
 }

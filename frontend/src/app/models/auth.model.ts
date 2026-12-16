@@ -24,12 +24,22 @@ export interface RegisterRequest {
     password_confirmation: string;
 }
 
-export interface PrinterSettings {
-    printer_emails: string[];
+export interface PrinterSetting {
+    id: number;
+    user_id: number;
+    name: string;
+    email: string;
     include_email_body: boolean;
+    created_at: string;
+    updated_at: string;
 }
 
-export interface UpdatePrinterSettingsRequest {
-    printer_emails: string[];
+export interface PrinterSettings {
+    printer_settings: PrinterSetting[];
+}
+
+export interface PrinterSettingRequest {
+    name: string;
+    email: string;
     include_email_body: boolean;
 }

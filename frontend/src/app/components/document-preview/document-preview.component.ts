@@ -515,24 +515,24 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
 
       this.documentService.getPrinterSettings().subscribe({
         next: (settings) => {
-          if (settings.printer_emails.length === 0) {
-            this.snackBar.open('Najpierw skonfiguruj adres drukarki w ustawieniach', 'Zamknij', { duration: 5000 });
+          if (settings.printer_settings.length === 0) {
+            this.snackBar.open('Najpierw skonfiguruj drukarkę w ustawieniach', 'Zamknij', { duration: 5000 });
             return;
           }
 
-          if (settings.printer_emails.length === 1) {
-            this.sendToPrinter(settings.printer_emails[0]);
+          if (settings.printer_settings.length === 1) {
+            this.sendToPrinter(settings.printer_settings[0].id);
             return;
           }
 
           const dialogRef = this.dialog.open(PrinterRecipientDialogComponent, {
-            data: { emails: settings.printer_emails },
+            data: { printers: settings.printer_settings },
             width: '480px'
           });
 
-          dialogRef.afterClosed().subscribe((printerEmail: string | undefined) => {
-            if (printerEmail) {
-              this.sendToPrinter(printerEmail);
+          dialogRef.afterClosed().subscribe((printerSettingId: number | undefined) => {
+            if (printerSettingId) {
+              this.sendToPrinter(printerSettingId);
             }
           });
         },
@@ -543,10 +543,10 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
     }
   }
 
-  private sendToPrinter(printerEmail: string): void {
+  private sendToPrinter(printerSettingId: number): void {
     if (!this.document) return;
 
-    this.documentService.sendToPrinter(this.document.id, printerEmail).subscribe({
+    this.documentService.sendToPrinter(this.document.id, printerSettingId).subscribe({
       next: () => {
         this.snackBar.open('Dokument przekazany serwerowi pocztowemu', 'Zamknij', { duration: 3000 });
         if (this.document) {

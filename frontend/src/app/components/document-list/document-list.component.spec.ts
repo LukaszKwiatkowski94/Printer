@@ -82,7 +82,7 @@ describe('DocumentListComponent', () => {
             getDocuments: vi.fn().mockReturnValue(of({ documents: [sampleDocument] })),
             deleteDocument: vi.fn(),
             downloadDocument: vi.fn(),
-            getPrinterSettings: vi.fn().mockReturnValue(of({ printer_emails: ['printer@example.com'], include_email_body: true })),
+            getPrinterSettings: vi.fn().mockReturnValue(of({ printer_settings: [{ id: 7, user_id: 3, name: 'Drukarka biuro', email: 'printer@example.com', include_email_body: true, created_at: '', updated_at: '' }] })),
             sendToPrinter: vi.fn().mockReturnValue(of({})),
         };
         await TestBed.configureTestingModule({
@@ -122,7 +122,7 @@ describe('DocumentListComponent', () => {
                 created_at: sampleDocument.created_at,
             }]
         });
-        expect(documentService.sendToPrinter).toHaveBeenCalledWith(sampleDocument.id, 'printer@example.com');
+        expect(documentService.sendToPrinter).toHaveBeenCalledWith(sampleDocument.id, 7);
         vi.unstubAllGlobals();
         fixture.destroy();
     });

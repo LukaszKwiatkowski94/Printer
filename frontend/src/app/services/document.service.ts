@@ -73,10 +73,10 @@ export class DocumentService {
     /**
      * Send document to printer
      */
-    sendToPrinter(id: number, printerEmail?: string): Observable<{ message: string; document: Document }> {
+    sendToPrinter(id: number, printerSettingId?: number): Observable<{ message: string; document: Document }> {
         return this.http.post<{ message: string; document: Document }>(
             `${this.apiUrl}/documents/${id}/print`,
-            printerEmail ? { printer_email: printerEmail } : {}
+            printerSettingId ? { printer_setting_id: printerSettingId } : {}
         );
     }
 
