@@ -22,7 +22,7 @@ email to configured printer addresses.
 
 ## Requirements
 
-- PHP 8.2 or newer.
+- PHP 8.3 or newer.
 - Composer.
 - Node.js 22 and npm.
 - Docker with Docker Compose.

@@ -23,7 +23,7 @@ na skonfigurowane adresy e-mail drukarek.
 
 ## Wymagania
 
-- PHP 8.2 lub nowsze.
+- PHP 8.3 lub nowsze.
 - Composer.
 - Node.js 22 i npm.
 - Docker oraz Docker Compose.
