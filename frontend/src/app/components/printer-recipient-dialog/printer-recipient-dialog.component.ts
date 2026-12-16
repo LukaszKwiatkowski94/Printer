@@ -3,13 +3,14 @@ import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/materia
 import { MatRadioModule } from '@angular/material/radio';
 import { MatButtonModule } from '@angular/material/button';
 import { FormsModule } from '@angular/forms';
+import { TranslatePipe } from '../../pipes/translate.pipe';
 
 @Component({
     selector: 'app-printer-recipient-dialog',
     standalone: true,
-    imports: [MatDialogModule, MatRadioModule, MatButtonModule, FormsModule],
+    imports: [MatDialogModule, MatRadioModule, MatButtonModule, FormsModule, TranslatePipe],
     template: `
-    <h2 mat-dialog-title>Wybierz drukarkę</h2>
+    <h2 mat-dialog-title>{{ 'printer.choose' | translate }}</h2>
     <mat-dialog-content>
       <mat-radio-group [(ngModel)]="selectedPrinterId" class="recipient-list">
         @for (printer of data.printers; track printer.id) {
@@ -18,9 +19,9 @@ import { FormsModule } from '@angular/forms';
       </mat-radio-group>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button (click)="dialogRef.close()">Anuluj</button>
+      <button mat-button (click)="dialogRef.close()">{{ 'common.cancel' | translate }}</button>
       <button mat-raised-button color="primary" [disabled]="!selectedPrinterId" (click)="dialogRef.close(selectedPrinterId)">
-        Wydrukuj
+        {{ 'common.print' | translate }}
       </button>
     </mat-dialog-actions>
   `,

@@ -19,7 +19,7 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
         <p>{{ 'dashboard.welcomeDescription' | translate }}</p>
       </header>
 
-      <section class="quick-actions" aria-label="Szybkie akcje">
+      <section class="quick-actions" [attr.aria-label]="'dashboard.quickActions' | translate">
         <a mat-card routerLink="/dashboard/documents" class="action-card">
           <mat-card-content>
             <mat-icon>list</mat-icon>

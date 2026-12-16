@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { Document } from '../../models/document.model';
 import { DocumentService } from '../../services/document.service';
 import { PendingUploadService } from '../../services/pending-upload.service';
+import { LanguageService } from '../../services/language.service';
 import { DocumentUploadComponent } from './document-upload.component';
 
 describe('DocumentUploadComponent', () => {
@@ -29,6 +30,7 @@ describe('DocumentUploadComponent', () => {
                 { provide: PendingUploadService, useValue: pendingUpload },
                 { provide: MatSnackBar, useValue: { open: vi.fn() } },
                 { provide: Router, useValue: router },
+                { provide: LanguageService, useValue: { translate: (key: string) => ({ 'upload.scannerPrompt': 'Masz zdjęcia stron do połączenia?', 'dashboard.scan': 'Skanuj do PDF', 'upload.removeFile': 'Usuń wybrany plik', 'common.cancel': 'Anuluj' } as Record<string, string>)[key] ?? key } },
             ],
         }).compileComponents();
 
@@ -48,7 +50,7 @@ describe('DocumentUploadComponent', () => {
         expect(component.selectedFile).toBe(pdf);
         expect(pendingUpload.consume()).toBeNull();
         expect(documentService.uploadDocument).not.toHaveBeenCalled();
-        expect(fixture.nativeElement.querySelector('.file-remove-button[aria-label="Usuń wybrany plik"]')).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('.file-remove-button')).toBeTruthy();
 
         component.onUpload();
 

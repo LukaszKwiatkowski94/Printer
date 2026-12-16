@@ -15,6 +15,8 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { DocumentService } from '../../services/document.service';
 import { Document, DocumentLog } from '../../models/document.model';
 import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/printer-recipient-dialog.component';
+import { TranslatePipe } from '../../pipes/translate.pipe';
+import { LanguageService } from '../../services/language.service';
 
 @Component({
   selector: 'app-document-preview',
@@ -29,14 +31,15 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
     MatListModule,
     MatSnackBarModule,
     MatChipsModule,
-    MatDialogModule
+    MatDialogModule,
+    TranslatePipe
   ],
   template: `
     <div class="preview-container">
       <div class="back-button">
         <button mat-button routerLink="/dashboard/documents">
           <mat-icon>arrow_back</mat-icon>
-          Wróć do listy
+          {{ 'document.preview.back' | translate }}
         </button>
       </div>
 
@@ -53,17 +56,17 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
           <mat-card-content>
             <div class="info-grid">
               <div class="info-item">
-                <span class="label">Status:</span>
+                <span class="label">{{ 'document.status' | translate }}:</span>
                 <mat-chip [ngClass]="'status-' + document.status">
                   {{ getStatusLabel(document.status) }}
                 </mat-chip>
               </div>
               <div class="info-item">
-                <span class="label">Data przesłania:</span>
+                <span class="label">{{ 'document.preview.uploadedAt' | translate }}</span>
                 <span>{{ document.created_at | date: 'medium' }}</span>
               </div>
               <div class="info-item">
-                <span class="label">Ostatnia aktualizacja:</span>
+                <span class="label">{{ 'document.preview.updatedAt' | translate }}</span>
                 <span>{{ document.updated_at | date: 'medium' }}</span>
               </div>
             </div>
@@ -71,15 +74,15 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
             <div class="actions">
               <button mat-raised-button color="primary" (click)="onDownload()">
                 <mat-icon>download</mat-icon>
-                Pobierz
+                {{ 'document.download' | translate }}
               </button>
                     <button mat-raised-button color="accent" (click)="onPrint()">
                 <mat-icon>print</mat-icon>
-                Wydrukuj
+                {{ 'common.print' | translate }}
               </button>
               <button mat-stroked-button color="warn" (click)="onDelete()">
                 <mat-icon>delete</mat-icon>
-                Usuń
+                {{ 'printer.delete' | translate }}
               </button>
             </div>
           </mat-card-content>
@@ -87,32 +90,32 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
 
         <mat-card class="file-preview-card">
           <mat-card-header>
-            <mat-card-title>Podgląd dokumentu</mat-card-title>
+            <mat-card-title>{{ 'document.previewDocument' | translate }}</mat-card-title>
           </mat-card-header>
           <mat-card-content>
             <div *ngIf="isFileLoading" class="file-preview-loading" role="status">
               <mat-spinner diameter="36"></mat-spinner>
-              <span>Ładowanie pliku…</span>
+              <span>{{ 'document.preview.loading' | translate }}</span>
             </div>
             <div *ngIf="filePreviewError" class="file-preview-error" role="alert">
               <mat-icon>error_outline</mat-icon>
               <span>{{ filePreviewError }}</span>
             </div>
             <iframe *ngIf="!isFileLoading && !filePreviewError && previewKind === 'pdf' && safePreviewUrl"
-                    class="pdf-viewer" [src]="safePreviewUrl" [title]="'Podgląd PDF: ' + document.filename">
+                    class="pdf-viewer" [src]="safePreviewUrl" [title]="('document.preview.pdfAlt' | translate) + ': ' + document.filename">
             </iframe>
             <img *ngIf="!isFileLoading && !filePreviewError && previewKind === 'image' && filePreviewUrl"
-                 class="image-viewer" [src]="filePreviewUrl" [alt]="'Podgląd dokumentu: ' + document.filename">
+                 class="image-viewer" [src]="filePreviewUrl" [alt]="('document.preview.imageAlt' | translate) + ': ' + document.filename">
             <div *ngIf="previewKind === 'unsupported'" class="preview-unavailable">
               <mat-icon>description</mat-icon>
-              <span>Podgląd tego formatu nie jest dostępny. Pobierz plik, aby go otworzyć.</span>
+              <span>{{ 'document.preview.unsupported' | translate }}</span>
             </div>
           </mat-card-content>
         </mat-card>
 
         <mat-card class="logs-card">
           <mat-card-header>
-            <mat-card-title>Historia wysyłek</mat-card-title>
+            <mat-card-title>{{ 'document.preview.history' | translate }}</mat-card-title>
           </mat-card-header>
 
           <mat-card-content *ngIf="logs.length > 0; else noLogs">
@@ -135,14 +138,14 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
           </mat-card-content>
 
           <ng-template #noLogs>
-            <p class="no-logs">Brak historii wysyłek</p>
+            <p class="no-logs">{{ 'document.preview.noHistory' | translate }}</p>
           </ng-template>
         </mat-card>
       </div>
 
       <div *ngIf="!isLoading && !document" class="not-found">
         <mat-icon>error</mat-icon>
-        <p>{{ documentError || 'Dokument nie znaleziony' }}</p>
+        <p>{{ documentError || ('document.preview.notFound' | translate) }}</p>
       </div>
     </div>
   `,
@@ -360,6 +363,7 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
   private changeDetectorRef = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
   private dialog = inject(MatDialog);
+  private languageService = inject(LanguageService);
 
   document: Document | null = null;
   logs: DocumentLog[] = [];
@@ -416,7 +420,7 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
       },
       error: () => {
         if (requestId !== this.documentRequestId) return;
-        this.documentError = 'Nie udało się załadować dokumentu.';
+        this.documentError = this.languageService.translate('document.preview.loadError');
         this.isLoading = false;
         this.changeDetectorRef.markForCheck();
       }
@@ -449,7 +453,7 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
       error: () => {
         if (requestId !== this.fileRequestId) return;
         this.isFileLoading = false;
-        this.filePreviewError = 'Nie udało się pobrać pliku do podglądu. Możesz spróbować pobrać go osobno.';
+        this.filePreviewError = this.languageService.translate('document.preview.fileError');
         this.changeDetectorRef.markForCheck();
       },
     });
@@ -472,20 +476,20 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
 
   getStatusLabel(status: string): string {
     const labels: { [key: string]: string } = {
-      'uploaded': 'Przesłany',
-      'printing': 'Drukowanie',
-      'completed': 'Wydrukowany',
-      'failed': 'Błąd',
-      'deleted': 'Usunięty'
+      'uploaded': this.languageService.translate('document.status.uploaded'),
+      'printing': this.languageService.translate('document.status.printing'),
+      'completed': this.languageService.translate('document.status.completed'),
+      'failed': this.languageService.translate('document.status.failed'),
+      'deleted': this.languageService.translate('document.status.deleted')
     };
     return labels[status] || status;
   }
 
   getLogStatus(status: string): string {
     const statuses: { [key: string]: string } = {
-      'sent': 'Wysłany pomyślnie',
-      'failed': 'Błąd wysyłania',
-      'pending': 'Oczekuje'
+      'sent': this.languageService.translate('document.log.sent'),
+      'failed': this.languageService.translate('document.log.failed'),
+      'pending': this.languageService.translate('document.log.pending')
     };
     return statuses[status] || status;
   }
@@ -509,14 +513,14 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
     if (this.document) {
       const alreadySent = this.document.status === 'printing' || this.document.status === 'completed' ||
         this.logs.some((log) => log.status === 'sent');
-      if (alreadySent && !confirm('Ten dokument był już wysłany do drukowania. Czy chcesz wydrukować go ponownie?')) {
+      if (alreadySent && !confirm(this.languageService.translate('document.printConfirm'))) {
         return;
       }
 
       this.documentService.getPrinterSettings().subscribe({
         next: (settings) => {
           if (settings.printer_settings.length === 0) {
-            this.snackBar.open('Najpierw skonfiguruj drukarkę w ustawieniach', 'Zamknij', { duration: 5000 });
+            this.snackBar.open(this.languageService.translate('document.configurePrinter'), this.languageService.translate('common.close'), { duration: 5000 });
             return;
           }
 
@@ -537,7 +541,7 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
           });
         },
         error: () => {
-          this.snackBar.open('Nie udało się pobrać ustawień drukarki', 'Zamknij', { duration: 5000 });
+          this.snackBar.open(this.languageService.translate('document.printerLoadError'), this.languageService.translate('common.close'), { duration: 5000 });
         }
       });
     }
@@ -548,15 +552,15 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
 
     this.documentService.sendToPrinter(this.document.id, printerSettingId).subscribe({
       next: () => {
-        this.snackBar.open('Dokument przekazany serwerowi pocztowemu', 'Zamknij', { duration: 3000 });
+        this.snackBar.open(this.languageService.translate('document.sent'), this.languageService.translate('common.close'), { duration: 3000 });
         if (this.document) {
           this.loadDocument(this.document.id);
         }
         this.changeDetectorRef.markForCheck();
       },
       error: (error) => {
-        const message = error.error?.error || 'Błąd wysyłania dokumentu';
-        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+        const message = error.error?.error || this.languageService.translate('document.sendError');
+        this.snackBar.open(message, this.languageService.translate('common.close'), { duration: 5000 });
         this.changeDetectorRef.markForCheck();
       }
     });
@@ -564,15 +568,15 @@ export class DocumentPreviewComponent implements OnInit, OnDestroy {
 
   onDelete(): void {
     if (!this.document) return;
-    if (confirm('Czy na pewno chcesz usunąć ten dokument?')) {
+    if (confirm(this.languageService.translate('document.deleteConfirm'))) {
       this.documentService.deleteDocument(this.document.id).subscribe({
         next: () => {
-          this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
+          this.snackBar.open(this.languageService.translate('document.deleted'), this.languageService.translate('common.close'), { duration: 3000 });
           void this.router.navigate(['/dashboard/documents']);
           this.changeDetectorRef.markForCheck();
         },
         error: () => {
-          this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
+          this.snackBar.open(this.languageService.translate('document.deleteError'), this.languageService.translate('common.close'), { duration: 5000 });
           this.changeDetectorRef.markForCheck();
         }
       });

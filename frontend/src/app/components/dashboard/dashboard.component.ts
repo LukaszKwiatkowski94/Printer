@@ -9,10 +9,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../services/auth.service';
 import { LanguageService } from '../../services/language.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
+import { LicensesDialogComponent } from '../licenses-dialog/licenses-dialog.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -29,6 +31,7 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
     MatMenuModule,
     MatDividerModule,
     MatSnackBarModule,
+    MatDialogModule,
     TranslatePipe,
     LanguageSwitcherComponent
   ],
@@ -44,6 +47,10 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
         <mat-icon>account_circle</mat-icon>
       </button>
       <mat-menu #menu="matMenu">
+        <button mat-menu-item (click)="openLicenses()">
+          <mat-icon>gavel</mat-icon>
+          <span>{{ 'licenses.menuItem' | translate }}</span>
+        </button>
         <button mat-menu-item (click)="onLogout()">
           <mat-icon>logout</mat-icon>
           <span>{{ 'auth.logout' | translate }}</span>
@@ -171,9 +178,18 @@ export class DashboardComponent implements OnInit {
   private languageService = inject(LanguageService);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
 
   ngOnInit(): void {
     this.authService.checkAuth();
+  }
+
+  openLicenses(): void {
+    this.dialog.open(LicensesDialogComponent, {
+      width: '680px',
+      maxWidth: 'calc(100vw - 32px)',
+      autoFocus: false
+    });
   }
 
   onLogout(): void {

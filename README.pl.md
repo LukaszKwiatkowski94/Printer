@@ -174,3 +174,7 @@ Spis pakietów, licencji i obowiązków dystrybucyjnych znajduje się w
 
 Przed dystrybucją sprawdź licencje zainstalowanych pakietów i zaktualizuj
 powiadomienia po zmianie zależności lub zasobów.
+
+Aplikacja udostępnia te informacje również w menu konta pod pozycją
+„Licencje i biblioteki”. Okno pokazuje podsumowanie licencji MIT projektu oraz
+linki do licencji i listy zewnętrznych zależności.

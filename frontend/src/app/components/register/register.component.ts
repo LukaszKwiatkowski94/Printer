@@ -66,7 +66,7 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
                 {{ 'auth.requiredPassword' | translate }}
               </mat-error>
               <mat-error *ngIf="registerForm.get('password')?.hasError('minlength')">
-                Hasło musi mieć co najmniej 8 znaków
+                {{ 'auth.minPassword' | translate }}
               </mat-error>
             </mat-form-field>
 
@@ -185,8 +185,8 @@ export class RegisterComponent {
       },
       error: (error) => {
         this.isLoading = false;
-        const message = error.error?.email?.[0] || 'Błąd rejestracji.';
-        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+        const message = error.error?.email?.[0] || this.languageService.translate('auth.registerError');
+        this.snackBar.open(message, this.languageService.translate('common.close'), { duration: 5000 });
       }
     });
   }

@@ -164,3 +164,7 @@ license groups, and redistribution obligations are described in
 
 Before redistribution, review installed package license files and rebuild the
 notices whenever dependencies or bundled assets change.
+
+The application also exposes this information from the user account menu under
+"Licenses and libraries". The dialog contains the MIT license summary and links
+to the project license and third-party notices.

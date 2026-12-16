@@ -5,6 +5,27 @@ import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { Document } from '../../models/document.model';
 import { DocumentService } from '../../services/document.service';
+import { LanguageService } from '../../services/language.service';
+
+const languageService = {
+    translate: (key: string) => ({
+        'document.previewDocument': 'Podgląd dokumentu',
+        'document.downloadDocument': 'Pobierz dokument',
+        'document.printDocument': 'Wydrukuj dokument',
+        'document.deleteDocument': 'Usuń dokument',
+        'document.actionsFor': 'Akcje dla {{name}}',
+        'document.loadError': 'Błąd ładowania dokumentów',
+        'document.printConfirm': 'Ten dokument był już wysłany do drukowania. Czy chcesz wydrukować go ponownie?',
+        'document.configurePrinter': 'Najpierw skonfiguruj drukarkę w ustawieniach',
+        'document.printerLoadError': 'Nie udało się pobrać ustawień drukarki',
+        'document.sent': 'Dokument przekazany serwerowi pocztowemu',
+        'document.sendError': 'Błąd wysyłania dokumentu',
+        'document.deleteConfirm': 'Czy na pewno chcesz usunąć ten dokument?',
+        'document.deleted': 'Dokument usunięty',
+        'document.deleteError': 'Błąd usuwania dokumentu',
+        'common.close': 'Zamknij',
+    } as Record<string, string>)[key] ?? key,
+};
 import { DocumentListComponent } from './document-list.component';
 
 const sampleDocument: Document = {
@@ -32,6 +53,7 @@ describe('DocumentListComponent', () => {
                 provideRouter([]),
                 { provide: DocumentService, useValue: documentService },
                 { provide: MatSnackBar, useValue: { open: vi.fn() } },
+                { provide: LanguageService, useValue: languageService },
             ],
         }).compileComponents();
 
@@ -63,6 +85,7 @@ describe('DocumentListComponent', () => {
                 provideRouter([]),
                 { provide: DocumentService, useValue: documentService },
                 { provide: MatSnackBar, useValue: { open: vi.fn() } },
+                { provide: LanguageService, useValue: languageService },
             ],
         }).compileComponents();
 
@@ -91,6 +114,7 @@ describe('DocumentListComponent', () => {
                 provideRouter([]),
                 { provide: DocumentService, useValue: documentService },
                 { provide: MatSnackBar, useValue: { open: vi.fn() } },
+                { provide: LanguageService, useValue: languageService },
             ],
         }).compileComponents();
         const fixture = TestBed.createComponent(DocumentListComponent);

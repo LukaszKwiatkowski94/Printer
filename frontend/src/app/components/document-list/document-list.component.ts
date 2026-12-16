@@ -13,6 +13,8 @@ import { RouterLink, Router } from '@angular/router';
 import { DocumentService } from '../../services/document.service';
 import { Document } from '../../models/document.model';
 import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/printer-recipient-dialog.component';
+import { TranslatePipe } from '../../pipes/translate.pipe';
+import { LanguageService } from '../../services/language.service';
 
 @Component({
   selector: 'app-document-list',
@@ -28,15 +30,16 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
     MatPaginatorModule,
     MatTooltipModule,
     MatDialogModule,
-    RouterLink
+    RouterLink,
+    TranslatePipe
   ],
   template: `
     <div class="document-list-container">
       <div class="list-header">
-        <h2>Moje dokumenty</h2>
+        <h2>{{ 'document.title' | translate }}</h2>
         <button mat-raised-button color="primary" routerLink="/dashboard/documents/upload">
           <mat-icon>upload</mat-icon>
-          Prześlij nowy dokument
+          {{ 'document.uploadNew' | translate }}
         </button>
       </div>
 
@@ -47,14 +50,14 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
       <div class="table-scroll" *ngIf="!isLoading && documents.length > 0">
       <table mat-table [dataSource]="documents" class="documents-table">
         <ng-container matColumnDef="filename">
-          <th mat-header-cell *matHeaderCellDef>Plik</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'document.file' | translate }}</th>
           <td mat-cell *matCellDef="let element">
             {{ element.filename }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'document.status' | translate }}</th>
           <td mat-cell *matCellDef="let element">
             <mat-chip [ngClass]="'status-' + element.status">
               {{ getStatusLabel(element.status) }}
@@ -63,26 +66,26 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
         </ng-container>
 
         <ng-container matColumnDef="created_at">
-          <th mat-header-cell *matHeaderCellDef>Data</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'document.date' | translate }}</th>
           <td mat-cell *matCellDef="let element">
             {{ element.created_at | date: 'medium' }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef>Akcje</th>
+          <th mat-header-cell *matHeaderCellDef>{{ 'document.actions' | translate }}</th>
           <td mat-cell *matCellDef="let element">
-            <button mat-icon-button matTooltip="Podgląd" aria-label="Podgląd dokumentu" (click)="onPreview(element)">
+            <button mat-icon-button [matTooltip]="'document.previewDocument' | translate" [attr.aria-label]="'document.previewDocument' | translate" (click)="onPreview(element)">
               <mat-icon>visibility</mat-icon>
             </button>
-            <button mat-icon-button matTooltip="Pobierz" aria-label="Pobierz dokument" (click)="onDownload(element)">
+            <button mat-icon-button [matTooltip]="'document.downloadDocument' | translate" [attr.aria-label]="'document.downloadDocument' | translate" (click)="onDownload(element)">
               <mat-icon>download</mat-icon>
             </button>
-                <button mat-icon-button matTooltip="Wydrukuj" color="primary"
-                  aria-label="Wydrukuj dokument" (click)="onPrint(element)">
+                <button mat-icon-button [matTooltip]="'document.printDocument' | translate" color="primary"
+                  [attr.aria-label]="'document.printDocument' | translate" (click)="onPrint(element)">
               <mat-icon>print</mat-icon>
             </button>
-            <button mat-icon-button matTooltip="Usuń" color="warn" aria-label="Usuń dokument" (click)="onDelete(element)">
+            <button mat-icon-button [matTooltip]="'document.deleteDocument' | translate" color="warn" [attr.aria-label]="'document.deleteDocument' | translate" (click)="onDelete(element)">
               <mat-icon>delete</mat-icon>
             </button>
           </td>
@@ -103,18 +106,18 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
             <mat-chip [ngClass]="'status-' + document.status">{{ getStatusLabel(document.status) }}</mat-chip>
             <time>{{ document.created_at | date: 'mediumDate' }}</time>
           </div>
-          <div class="mobile-actions" role="group" [attr.aria-label]="'Akcje dla ' + document.filename">
-            <button mat-icon-button matTooltip="Podgląd" aria-label="Podgląd dokumentu" (click)="onPreview(document)">
+          <div class="mobile-actions" role="group" [attr.aria-label]="'document.actionsFor' | translate:{name: document.filename}">
+            <button mat-icon-button [matTooltip]="'document.previewDocument' | translate" [attr.aria-label]="'document.previewDocument' | translate" (click)="onPreview(document)">
               <mat-icon>visibility</mat-icon>
             </button>
-            <button mat-icon-button matTooltip="Pobierz" aria-label="Pobierz dokument" (click)="onDownload(document)">
+            <button mat-icon-button [matTooltip]="'document.downloadDocument' | translate" [attr.aria-label]="'document.downloadDocument' | translate" (click)="onDownload(document)">
               <mat-icon>download</mat-icon>
             </button>
-                <button mat-icon-button matTooltip="Wydrukuj" aria-label="Wydrukuj dokument" color="primary"
+                <button mat-icon-button [matTooltip]="'document.printDocument' | translate" [attr.aria-label]="'document.printDocument' | translate" color="primary"
                   (click)="onPrint(document)">
               <mat-icon>print</mat-icon>
             </button>
-            <button mat-icon-button matTooltip="Usuń" aria-label="Usuń dokument" color="warn" (click)="onDelete(document)">
+            <button mat-icon-button [matTooltip]="'document.deleteDocument' | translate" [attr.aria-label]="'document.deleteDocument' | translate" color="warn" (click)="onDelete(document)">
               <mat-icon>delete</mat-icon>
             </button>
           </div>
@@ -123,9 +126,9 @@ import { PrinterRecipientDialogComponent } from '../printer-recipient-dialog/pri
 
       <div *ngIf="!isLoading && documents.length === 0" class="empty-state">
         <mat-icon>description</mat-icon>
-        <p>Brak dokumentów. Prześlij swój pierwszy dokument.</p>
+        <p>{{ 'document.empty' | translate }}</p>
         <button mat-raised-button color="primary" routerLink="/dashboard/documents/upload">
-          Prześlij dokument
+          {{ 'dashboard.upload' | translate }}
         </button>
       </div>
     </div>
@@ -311,6 +314,7 @@ export class DocumentListComponent implements OnInit {
   private router = inject(Router);
   private changeDetectorRef = inject(ChangeDetectorRef);
   private dialog = inject(MatDialog);
+  private languageService = inject(LanguageService);
 
   documents: Document[] = [];
   isLoading = true;
@@ -330,7 +334,7 @@ export class DocumentListComponent implements OnInit {
         this.changeDetectorRef.markForCheck();
       },
       error: () => {
-        this.snackBar.open('Błąd ładowania dokumentów', 'Zamknij', { duration: 5000 });
+        this.snackBar.open(this.languageService.translate('document.loadError'), this.languageService.translate('common.close'), { duration: 5000 });
         this.isLoading = false;
         this.changeDetectorRef.markForCheck();
       }
@@ -339,11 +343,11 @@ export class DocumentListComponent implements OnInit {
 
   getStatusLabel(status: string): string {
     const labels: { [key: string]: string } = {
-      'uploaded': 'Przesłany',
-      'printing': 'Drukowanie',
-      'completed': 'Wydrukowany',
-      'failed': 'Błąd',
-      'deleted': 'Usunięty'
+      'uploaded': this.languageService.translate('document.status.uploaded'),
+      'printing': this.languageService.translate('document.status.printing'),
+      'completed': this.languageService.translate('document.status.completed'),
+      'failed': this.languageService.translate('document.status.failed'),
+      'deleted': this.languageService.translate('document.status.deleted')
     };
     return labels[status] || status;
   }
@@ -359,14 +363,14 @@ export class DocumentListComponent implements OnInit {
   onPrint(document: Document): void {
     const alreadySent = document.status === 'printing' || document.status === 'completed' ||
       document.logs?.some((log) => log.status === 'sent');
-    if (alreadySent && !confirm('Ten dokument był już wysłany do drukowania. Czy chcesz wydrukować go ponownie?')) {
+    if (alreadySent && !confirm(this.languageService.translate('document.printConfirm'))) {
       return;
     }
 
     this.documentService.getPrinterSettings().subscribe({
       next: (settings) => {
         if (settings.printer_settings.length === 0) {
-          this.snackBar.open('Najpierw skonfiguruj drukarkę w ustawieniach', 'Zamknij', { duration: 5000 });
+          this.snackBar.open(this.languageService.translate('document.configurePrinter'), this.languageService.translate('common.close'), { duration: 5000 });
           return;
         }
 
@@ -387,7 +391,7 @@ export class DocumentListComponent implements OnInit {
         });
       },
       error: () => {
-        this.snackBar.open('Nie udało się pobrać ustawień drukarki', 'Zamknij', { duration: 5000 });
+        this.snackBar.open(this.languageService.translate('document.printerLoadError'), this.languageService.translate('common.close'), { duration: 5000 });
       }
     });
   }
@@ -395,28 +399,28 @@ export class DocumentListComponent implements OnInit {
   private sendToPrinter(document: Document, printerSettingId: number): void {
     this.documentService.sendToPrinter(document.id, printerSettingId).subscribe({
       next: () => {
-        this.snackBar.open('Dokument przekazany serwerowi pocztowemu', 'Zamknij', { duration: 3000 });
+        this.snackBar.open(this.languageService.translate('document.sent'), this.languageService.translate('common.close'), { duration: 3000 });
         this.loadDocuments();
         this.changeDetectorRef.markForCheck();
       },
       error: (error) => {
-        const message = error.error?.error || 'Błąd wysyłania dokumentu';
-        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+        const message = error.error?.error || this.languageService.translate('document.sendError');
+        this.snackBar.open(message, this.languageService.translate('common.close'), { duration: 5000 });
         this.changeDetectorRef.markForCheck();
       }
     });
   }
 
   onDelete(document: Document): void {
-    if (confirm('Czy na pewno chcesz usunąć ten dokument?')) {
+    if (confirm(this.languageService.translate('document.deleteConfirm'))) {
       this.documentService.deleteDocument(document.id).subscribe({
         next: () => {
-          this.snackBar.open('Dokument usunięty', 'Zamknij', { duration: 3000 });
+          this.snackBar.open(this.languageService.translate('document.deleted'), this.languageService.translate('common.close'), { duration: 3000 });
           this.loadDocuments();
           this.changeDetectorRef.markForCheck();
         },
         error: () => {
-          this.snackBar.open('Błąd usuwania dokumentu', 'Zamknij', { duration: 5000 });
+          this.snackBar.open(this.languageService.translate('document.deleteError'), this.languageService.translate('common.close'), { duration: 5000 });
           this.changeDetectorRef.markForCheck();
         }
       });
