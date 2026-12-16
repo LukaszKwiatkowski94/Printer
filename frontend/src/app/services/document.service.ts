@@ -3,12 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Document, DocumentResponse, DocumentLog } from '../models/document.model';
 import { PrinterSettings } from '../models/auth.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
     providedIn: 'root'
 })
 export class DocumentService {
-    private apiUrl = 'http://localhost:8000/api';
+    private apiUrl = environment.apiUrl;
 
     constructor(private http: HttpClient) { }
 

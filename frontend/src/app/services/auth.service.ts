@@ -2,12 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { AuthResponse, LoginRequest, PrinterSetting, PrinterSettingRequest, PrinterSettings, RegisterRequest, User } from '../models/auth.model';
+import { environment } from '../../environments/environment';
 
 @Injectable({
     providedIn: 'root'
 })
 export class AuthService {
-    private apiUrl = 'http://localhost:8000/api';
+    private apiUrl = environment.apiUrl;
     private userSubject = new BehaviorSubject<User | null>(null);
     public user$ = this.userSubject.asObservable();
 
