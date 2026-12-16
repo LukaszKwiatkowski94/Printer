@@ -14,10 +14,7 @@ export class AuthService {
     private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
     public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
 
-    constructor(private http: HttpClient) {
-        // Don't block rendering - check auth when needed
-        // this.checkAuth();
-    }
+    constructor(private http: HttpClient) { }
 
     /**
      * Register new user
@@ -72,13 +69,11 @@ export class AuthService {
      * Logout user
      */
     logout(): Observable<{ message: string }> {
-        return this.http.post<{ message: string }>(`${this.apiUrl}/auth/logout`, {}).pipe(
-            tap(() => {
-                this.clearToken();
-                this.userSubject.next(null);
-                this.isAuthenticatedSubject.next(false);
-            })
-        );
+        this.clearToken();
+        this.userSubject.next(null);
+        this.isAuthenticatedSubject.next(false);
+
+        return this.http.post<{ message: string }>(`${this.apiUrl}/auth/logout`, {});
     }
 
     /**
@@ -112,14 +107,18 @@ export class AuthService {
     /**
      * Check authentication on service initialization
      */
-    private checkAuth(): void {
+    checkAuth(): void {
         const token = this.getToken();
         if (token) {
             this.isAuthenticatedSubject.next(true);
             // Fetch user info but don't block rendering
             this.me().subscribe({
                 next: (response) => this.userSubject.next(response.user),
-                error: () => this.clearToken()
+                error: () => {
+                    this.clearToken();
+                    this.userSubject.next(null);
+                    this.isAuthenticatedSubject.next(false);
+                }
             });
         }
     }

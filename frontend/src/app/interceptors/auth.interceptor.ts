@@ -3,11 +3,10 @@ import {
     HttpRequest,
     HttpHandler,
     HttpEvent,
-    HttpInterceptor,
-    HttpErrorResponse
+    HttpInterceptor
 } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+
 import { AuthService } from '../services/auth.service';
 
 @Injectable()
@@ -25,16 +24,6 @@ export class AuthInterceptor implements HttpInterceptor {
             });
         }
 
-        return next.handle(request).pipe(
-            catchError((error: HttpErrorResponse) => {
-                // Handle 401 Unauthorized - redirect to login
-                if (error.status === 401) {
-                    this.authService.logout().subscribe(() => {
-                        window.location.href = '/login';
-                    });
-                }
-                return throwError(() => error);
-            })
-        );
+        return next.handle(request);
     }
 }

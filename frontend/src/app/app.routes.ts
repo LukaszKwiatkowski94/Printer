@@ -21,6 +21,15 @@ export const routes: Routes = [
         loadComponent: () => import('./components/dashboard/dashboard.component').then(m => m.DashboardComponent),
         children: [
             {
+                path: '',
+                redirectTo: 'home',
+                pathMatch: 'full'
+            },
+            {
+                path: 'home',
+                loadComponent: () => import('./components/dashboard-home/dashboard-home.component').then(m => m.DashboardHomeComponent)
+            },
+            {
                 path: 'documents',
                 loadComponent: () => import('./components/document-list/document-list.component').then(m => m.DocumentListComponent)
             },

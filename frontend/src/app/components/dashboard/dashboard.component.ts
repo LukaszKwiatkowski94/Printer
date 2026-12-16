@@ -1,4 +1,4 @@
-import { Component, inject, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, Router } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -49,6 +49,10 @@ import { AuthService } from '../../services/auth.service';
     <mat-sidenav-container class="sidenav-container">
       <mat-sidenav #sidenav class="sidenav">
         <mat-nav-list>
+          <mat-list-item routerLink="/dashboard/home" routerLinkActive="active" (click)="sidenav.close()">
+            <mat-icon matListItemIcon>home</mat-icon>
+            <span matListItemTitle>Panel główny</span>
+          </mat-list-item>
           <mat-list-item routerLink="/dashboard/documents" routerLinkActive="active" (click)="sidenav.close()">
             <mat-icon matListItemIcon>list</mat-icon>
             <span matListItemTitle>Moje dokumenty</span>
@@ -166,12 +170,16 @@ import { AuthService } from '../../services/auth.service';
     }
   `]
 })
-export class DashboardComponent {
+export class DashboardComponent implements OnInit {
   @ViewChild('sidenav') sidenav!: MatSidenav;
 
   authService = inject(AuthService);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
+
+  ngOnInit(): void {
+    this.authService.checkAuth();
+  }
 
   onLogout(): void {
     this.authService.logout().subscribe({
