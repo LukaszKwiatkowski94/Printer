@@ -1,0 +1,63 @@
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # --------------------------------------------------
+    # 1. Block hidden files and directories
+    # --------------------------------------------------
+
+    RewriteRule (^|/)\. - [F,L]
+
+    # --------------------------------------------------
+    # 2. Block Laravel directories and files
+    # --------------------------------------------------
+
+    RewriteRule ^(app|bootstrap|config|database|lang|resources|routes|storage|vendor|tests)(/|$) - [F,L,NC]
+
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\..*|\.env.*)$ - [F,L,NC]
+
+    # --------------------------------------------------
+    # 3. Laravel API
+    # --------------------------------------------------
+
+    RewriteRule ^api(/.*)?$ backend/public/index.php [QSA,L]
+
+    # Sanctum - jeśli używasz
+    RewriteRule ^sanctum(/.*)?$ backend/public/index.php [QSA,L]
+
+    # --------------------------------------------------
+    # 4. Block direct access to public/
+    # --------------------------------------------------
+
+    RewriteRule ^backend/public(/|$) - [F,L,NC]
+
+    # --------------------------------------------------
+    # 5. Angular files - frontend/
+    # --------------------------------------------------
+
+    RewriteCond %{REQUEST_URI} ^/frontend/
+    RewriteRule ^frontend/(.*)$ frontend/$1 [L]
+
+    # --------------------------------------------------
+    # 6. Angular Router
+    # --------------------------------------------------
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ frontend/index.html [L]
+
+</IfModule>
+
+# --------------------------------------------------
+# 7. Disable directory listing
+# --------------------------------------------------
+
+Options -Indexes
+
+# --------------------------------------------------
+# 8. Protect additional files
+# --------------------------------------------------
+
+<FilesMatch "^(artisan|composer\.(json|lock)|\.env.*|phpunit\.xml)$">
+    Require all denied
+</FilesMatch>
