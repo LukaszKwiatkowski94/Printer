@@ -9,6 +9,9 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../services/auth.service';
+import { LanguageService } from '../../services/language.service';
+import { TranslatePipe } from '../../pipes/translate.pipe';
+import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 
 @Component({
   selector: 'app-login',
@@ -22,46 +25,49 @@ import { AuthService } from '../../services/auth.service';
     MatButtonModule,
     MatCardModule,
     MatProgressSpinnerModule,
-    MatSnackBarModule
+    MatSnackBarModule,
+    TranslatePipe,
+    LanguageSwitcherComponent
   ],
   template: `
     <div class="login-container">
+      <div class="language-position"><app-language-switcher></app-language-switcher></div>
       <mat-card class="login-card">
         <mat-card-header>
-          <mat-card-title>Logowanie</mat-card-title>
-          <mat-card-subtitle>Aplikacja do wysyłania dokumentów do drukarki</mat-card-subtitle>
+          <mat-card-title>{{ 'auth.loginTitle' | translate }}</mat-card-title>
+          <mat-card-subtitle>{{ 'app.subtitle' | translate }}</mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>
           <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
             <mat-form-field class="full-width">
-              <mat-label>Email</mat-label>
+              <mat-label>{{ 'auth.email' | translate }}</mat-label>
               <input matInput type="email" formControlName="email" required>
               <mat-error *ngIf="loginForm.get('email')?.hasError('required')">
-                Email jest wymagany
+                {{ 'auth.requiredEmail' | translate }}
               </mat-error>
               <mat-error *ngIf="loginForm.get('email')?.hasError('email')">
-                Wprowadź prawidłowy adres email
+                {{ 'auth.invalidEmail' | translate }}
               </mat-error>
             </mat-form-field>
 
             <mat-form-field class="full-width">
-              <mat-label>Hasło</mat-label>
+              <mat-label>{{ 'auth.password' | translate }}</mat-label>
               <input matInput type="password" formControlName="password" required>
               <mat-error *ngIf="loginForm.get('password')?.hasError('required')">
-                Hasło jest wymagane
+                {{ 'auth.requiredPassword' | translate }}
               </mat-error>
             </mat-form-field>
 
             <div class="form-actions">
               <button mat-raised-button color="primary" type="submit" 
                       [disabled]="isLoading || loginForm.invalid">
-                {{ isLoading ? 'Logowanie...' : 'Zaloguj się' }}
+                {{ isLoading ? ('auth.loginLoading' | translate) : ('auth.login' | translate) }}
               </button>
             </div>
 
             <p class="auth-link">
-              Nie masz konta? <a routerLink="/register">Zarejestruj się</a>
+              {{ 'auth.noAccount' | translate }} <a routerLink="/register">{{ 'auth.register' | translate }}</a>
             </p>
           </form>
         </mat-card-content>
@@ -70,6 +76,7 @@ import { AuthService } from '../../services/auth.service';
   `,
   styles: [`
     .login-container {
+      position: relative;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -78,6 +85,8 @@ import { AuthService } from '../../services/auth.service';
       padding: 24px 16px;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     }
+
+    .language-position { position: absolute; top: 16px; right: 16px; z-index: 1; }
 
     .login-card {
       width: 100%;
@@ -130,6 +139,8 @@ import { AuthService } from '../../services/auth.service';
   `]
 })
 export class LoginComponent {
+  private languageService = inject(LanguageService);
+
   private authService = inject(AuthService);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
@@ -152,13 +163,13 @@ export class LoginComponent {
     this.isLoading = true;
     this.authService.login(this.loginForm.value as any).subscribe({
       next: (response) => {
-        this.snackBar.open('Logowanie pomyślne!', 'Zamknij', { duration: 3000 });
+        this.snackBar.open(this.languageService.translate('auth.loginSuccess'), this.languageService.translate('common.close'), { duration: 3000 });
         this.router.navigate(['/dashboard']);
       },
       error: (error) => {
         this.isLoading = false;
-        const message = error.error?.email?.[0] || 'Błąd logowania. Sprawdź email i hasło.';
-        this.snackBar.open(message, 'Zamknij', { duration: 5000 });
+        const message = error.error?.email?.[0] || this.languageService.translate('auth.loginError');
+        this.snackBar.open(message, this.languageService.translate('common.close'), { duration: 5000 });
       }
     });
   }

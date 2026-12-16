@@ -5,17 +5,18 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { AuthService } from '../../services/auth.service';
+import { TranslatePipe } from '../../pipes/translate.pipe';
 
 @Component({
     selector: 'app-dashboard-home',
     standalone: true,
-    imports: [AsyncPipe, RouterLink, MatButtonModule, MatIconModule, MatCardModule],
+    imports: [AsyncPipe, RouterLink, MatButtonModule, MatIconModule, MatCardModule, TranslatePipe],
     template: `
     <div class="home-container">
       <header class="welcome">
-        <span class="welcome-label">Panel główny</span>
-        <h1>Witaj, {{ (authService.user$ | async)?.name || 'użytkowniku' }}</h1>
-        <p>Przygotuj dokument i prześlij go do skonfigurowanej drukarki.</p>
+        <span class="welcome-label">{{ 'dashboard.home' | translate }}</span>
+        <h1>{{ 'dashboard.welcome' | translate:{name: (authService.user$ | async)?.name || ('auth.user' | translate)} }}</h1>
+        <p>{{ 'dashboard.welcomeDescription' | translate }}</p>
       </header>
 
       <section class="quick-actions" aria-label="Szybkie akcje">
@@ -23,8 +24,8 @@ import { AuthService } from '../../services/auth.service';
           <mat-card-content>
             <mat-icon>list</mat-icon>
             <div>
-              <h2>Moje dokumenty</h2>
-              <p>Przeglądaj i drukuj zapisane pliki</p>
+              <h2>{{ 'dashboard.documents' | translate }}</h2>
+              <p>{{ 'dashboard.documentsDescription' | translate }}</p>
             </div>
             <mat-icon class="arrow">arrow_forward</mat-icon>
           </mat-card-content>
@@ -34,8 +35,8 @@ import { AuthService } from '../../services/auth.service';
           <mat-card-content>
             <mat-icon>upload</mat-icon>
             <div>
-              <h2>Prześlij dokument</h2>
-              <p>Dodaj plik PDF lub obraz</p>
+              <h2>{{ 'dashboard.upload' | translate }}</h2>
+              <p>{{ 'dashboard.uploadDescription' | translate }}</p>
             </div>
             <mat-icon class="arrow">arrow_forward</mat-icon>
           </mat-card-content>
@@ -45,8 +46,8 @@ import { AuthService } from '../../services/auth.service';
           <mat-card-content>
             <mat-icon>document_scanner</mat-icon>
             <div>
-              <h2>Skanuj do PDF</h2>
-              <p>Przygotuj dokument ze zdjęć</p>
+              <h2>{{ 'dashboard.scan' | translate }}</h2>
+              <p>{{ 'dashboard.scanDescription' | translate }}</p>
             </div>
             <mat-icon class="arrow">arrow_forward</mat-icon>
           </mat-card-content>
@@ -56,8 +57,8 @@ import { AuthService } from '../../services/auth.service';
           <mat-card-content>
             <mat-icon>settings</mat-icon>
             <div>
-              <h2>Ustawienia drukarki</h2>
-              <p>Adresy odbiorców i treść maila</p>
+              <h2>{{ 'dashboard.printerSettings' | translate }}</h2>
+              <p>{{ 'dashboard.printerSettingsDescription' | translate }}</p>
             </div>
             <mat-icon class="arrow">arrow_forward</mat-icon>
           </mat-card-content>

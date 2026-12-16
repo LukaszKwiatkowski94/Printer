@@ -9,6 +9,9 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../services/auth.service';
+import { LanguageService } from '../../services/language.service';
+import { TranslatePipe } from '../../pipes/translate.pipe';
+import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 
 @Component({
   selector: 'app-register',
@@ -22,42 +25,45 @@ import { AuthService } from '../../services/auth.service';
     MatButtonModule,
     MatCardModule,
     MatProgressSpinnerModule,
-    MatSnackBarModule
+    MatSnackBarModule,
+    TranslatePipe,
+    LanguageSwitcherComponent
   ],
   template: `
     <div class="register-container">
+      <div class="language-position"><app-language-switcher></app-language-switcher></div>
       <mat-card class="register-card">
         <mat-card-header>
-          <mat-card-title>Rejestracja</mat-card-title>
-          <mat-card-subtitle>Utwórz nowe konto</mat-card-subtitle>
+          <mat-card-title>{{ 'auth.registerTitle' | translate }}</mat-card-title>
+          <mat-card-subtitle>{{ 'auth.registerSubtitle' | translate }}</mat-card-subtitle>
         </mat-card-header>
 
         <mat-card-content>
           <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
             <mat-form-field class="full-width">
-              <mat-label>Imię i nazwisko</mat-label>
+              <mat-label>{{ 'auth.name' | translate }}</mat-label>
               <input matInput type="text" formControlName="name" required>
               <mat-error *ngIf="registerForm.get('name')?.hasError('required')">
-                Imię i nazwisko są wymagane
+                {{ 'auth.requiredName' | translate }}
               </mat-error>
             </mat-form-field>
 
             <mat-form-field class="full-width">
-              <mat-label>Email</mat-label>
+              <mat-label>{{ 'auth.email' | translate }}</mat-label>
               <input matInput type="email" formControlName="email" required>
               <mat-error *ngIf="registerForm.get('email')?.hasError('required')">
-                Email jest wymagany
+                {{ 'auth.requiredEmail' | translate }}
               </mat-error>
               <mat-error *ngIf="registerForm.get('email')?.hasError('email')">
-                Wprowadź prawidłowy adres email
+                {{ 'auth.invalidEmail' | translate }}
               </mat-error>
             </mat-form-field>
 
             <mat-form-field class="full-width">
-              <mat-label>Hasło</mat-label>
+              <mat-label>{{ 'auth.password' | translate }}</mat-label>
               <input matInput type="password" formControlName="password" required>
               <mat-error *ngIf="registerForm.get('password')?.hasError('required')">
-                Hasło jest wymagane
+                {{ 'auth.requiredPassword' | translate }}
               </mat-error>
               <mat-error *ngIf="registerForm.get('password')?.hasError('minlength')">
                 Hasło musi mieć co najmniej 8 znaków
@@ -65,22 +71,22 @@ import { AuthService } from '../../services/auth.service';
             </mat-form-field>
 
             <mat-form-field class="full-width">
-              <mat-label>Potwierdzenie hasła</mat-label>
+              <mat-label>{{ 'auth.confirmPassword' | translate }}</mat-label>
               <input matInput type="password" formControlName="password_confirmation" required>
               <mat-error *ngIf="registerForm.get('password_confirmation')?.hasError('required')">
-                Potwierdzenie hasła jest wymagane
+                {{ 'auth.requiredConfirmPassword' | translate }}
               </mat-error>
             </mat-form-field>
 
             <div class="form-actions">
               <button mat-raised-button color="primary" type="submit" 
                       [disabled]="isLoading || registerForm.invalid">
-                {{ isLoading ? 'Rejestracja...' : 'Zarejestruj się' }}
+                {{ isLoading ? ('auth.registerLoading' | translate) : ('auth.register' | translate) }}
               </button>
             </div>
 
             <p class="auth-link">
-              Masz już konto? <a routerLink="/login">Zaloguj się</a>
+              {{ 'auth.haveAccount' | translate }} <a routerLink="/login">{{ 'auth.login' | translate }}</a>
             </p>
           </form>
         </mat-card-content>
@@ -89,6 +95,7 @@ import { AuthService } from '../../services/auth.service';
   `,
   styles: [`
     .register-container {
+      position: relative;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -97,6 +104,8 @@ import { AuthService } from '../../services/auth.service';
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       padding: 24px 16px;
     }
+
+    .language-position { position: absolute; top: 16px; right: 16px; z-index: 1; }
 
     .register-card {
       width: 100%;
@@ -149,6 +158,8 @@ import { AuthService } from '../../services/auth.service';
   `]
 })
 export class RegisterComponent {
+  private languageService = inject(LanguageService);
+
   private authService = inject(AuthService);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
@@ -169,7 +180,7 @@ export class RegisterComponent {
     this.isLoading = true;
     this.authService.register(this.registerForm.value as any).subscribe({
       next: (response) => {
-        this.snackBar.open('Rejestracja pomyślna! Witaj ' + response.user.name, 'Zamknij', { duration: 3000 });
+        this.snackBar.open(this.languageService.translate('auth.registerSuccess') + ' ' + response.user.name, this.languageService.translate('common.close'), { duration: 3000 });
         this.router.navigate(['/dashboard']);
       },
       error: (error) => {

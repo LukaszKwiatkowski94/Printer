@@ -10,6 +10,9 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../services/auth.service';
+import { LanguageService } from '../../services/language.service';
+import { TranslatePipe } from '../../pipes/translate.pipe';
+import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -25,7 +28,9 @@ import { AuthService } from '../../services/auth.service';
     MatButtonModule,
     MatMenuModule,
     MatDividerModule,
-    MatSnackBarModule
+    MatSnackBarModule,
+    TranslatePipe,
+    LanguageSwitcherComponent
   ],
   template: `
     <mat-toolbar color="primary">
@@ -34,6 +39,7 @@ import { AuthService } from '../../services/auth.service';
       </button>
       <span class="toolbar-title">Printer App</span>
       <span class="spacer"></span>
+      <app-language-switcher></app-language-switcher>
       <span class="user-info">{{ (authService.user$ | async)?.name }}</span>
       <button mat-icon-button [matMenuTriggerFor]="menu" class="user-menu">
         <mat-icon>account_circle</mat-icon>
@@ -41,7 +47,7 @@ import { AuthService } from '../../services/auth.service';
       <mat-menu #menu="matMenu">
         <button mat-menu-item (click)="onLogout()">
           <mat-icon>logout</mat-icon>
-          <span>Wyloguj się</span>
+          <span>{{ 'auth.logout' | translate }}</span>
         </button>
       </mat-menu>
     </mat-toolbar>
@@ -51,23 +57,23 @@ import { AuthService } from '../../services/auth.service';
         <mat-nav-list>
           <mat-list-item routerLink="/dashboard/home" routerLinkActive="active" (click)="sidenav.close()">
             <mat-icon matListItemIcon>home</mat-icon>
-            <span matListItemTitle>Panel główny</span>
+            <span matListItemTitle>{{ 'dashboard.home' | translate }}</span>
           </mat-list-item>
           <mat-list-item routerLink="/dashboard/documents" routerLinkActive="active" (click)="sidenav.close()">
             <mat-icon matListItemIcon>list</mat-icon>
-            <span matListItemTitle>Moje dokumenty</span>
+            <span matListItemTitle>{{ 'dashboard.documents' | translate }}</span>
           </mat-list-item>
           <mat-list-item routerLink="/dashboard/documents/upload" routerLinkActive="active" (click)="sidenav.close()">
             <mat-icon matListItemIcon>upload</mat-icon>
-            <span matListItemTitle>Prześlij dokument</span>
+            <span matListItemTitle>{{ 'dashboard.upload' | translate }}</span>
           </mat-list-item>
           <mat-list-item routerLink="/dashboard/documents/scan" routerLinkActive="active" (click)="sidenav.close()">
             <mat-icon matListItemIcon>document_scanner</mat-icon>
-            <span matListItemTitle>Skanuj do PDF</span>
+            <span matListItemTitle>{{ 'dashboard.scan' | translate }}</span>
           </mat-list-item>
           <mat-list-item routerLink="/dashboard/settings" routerLinkActive="active" (click)="sidenav.close()">
             <mat-icon matListItemIcon>settings</mat-icon>
-            <span matListItemTitle>Ustawienia drukarki</span>
+            <span matListItemTitle>{{ 'dashboard.printerSettings' | translate }}</span>
           </mat-list-item>
         </mat-nav-list>
       </mat-sidenav>
@@ -174,6 +180,7 @@ export class DashboardComponent implements OnInit {
   @ViewChild('sidenav') sidenav!: MatSidenav;
 
   authService = inject(AuthService);
+  private languageService = inject(LanguageService);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
 
@@ -184,7 +191,7 @@ export class DashboardComponent implements OnInit {
   onLogout(): void {
     this.authService.logout().subscribe({
       next: () => {
-        this.snackBar.open('Wylogowano pomyślnie', 'Zamknij', { duration: 3000 });
+        this.snackBar.open(this.languageService.translate('auth.logoutSuccess'), this.languageService.translate('common.close'), { duration: 3000 });
         this.router.navigate(['/login']);
       }
     });

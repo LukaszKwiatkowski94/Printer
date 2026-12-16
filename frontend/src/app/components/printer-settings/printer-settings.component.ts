@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -10,6 +11,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthService } from '../../services/auth.service';
 import { PrinterSetting } from '../../models/auth.model';
+import { LanguageService } from '../../services/language.service';
+import { TranslatePipe } from '../../pipes/translate.pipe';
 
 @Component({
     selector: 'app-printer-settings',
@@ -25,15 +28,16 @@ import { PrinterSetting } from '../../models/auth.model';
         MatSlideToggleModule,
         MatButtonModule,
         MatIconModule,
-        MatSnackBarModule
+        MatSnackBarModule,
+        TranslatePipe
     ],
     template: `
     <div class="settings-container">
       <header class="settings-header">
-        <h2>Ustawienia drukarek</h2>
+        <h2>{{ 'printer.settingsTitle' | translate }}</h2>
         <button mat-raised-button color="primary" type="button" (click)="addPrinter()">
           <mat-icon>add</mat-icon>
-          Dodaj drukarkę
+          {{ 'printer.add' | translate }}
         </button>
       </header>
 
@@ -41,8 +45,8 @@ import { PrinterSetting } from '../../models/auth.model';
         <mat-card class="empty-state">
           <mat-card-content>
             <mat-icon>print_disabled</mat-icon>
-            <h3>Brak skonfigurowanych drukarek</h3>
-            <p>Dodaj pierwszą drukarkę, aby móc wysyłać dokumenty.</p>
+            <h3>{{ 'printer.emptyTitle' | translate }}</h3>
+            <p>{{ 'printer.emptyDescription' | translate }}</p>
           </mat-card-content>
         </mat-card>
       }
@@ -50,32 +54,32 @@ import { PrinterSetting } from '../../models/auth.model';
       @for (printer of printerSettings; track printer.id ? 'id-' + printer.id : 'new-' + $index) {
         <mat-card class="printer-card">
           <mat-card-header>
-            <mat-card-title>{{ printer.name || 'Nowa drukarka' }}</mat-card-title>
+            <mat-card-title>{{ printer.name || ('printer.newName' | translate) }}</mat-card-title>
           </mat-card-header>
           <mat-card-content>
             <div class="printer-fields">
               <mat-form-field appearance="outline">
-                <mat-label>Nazwa drukarki</mat-label>
+                <mat-label>{{ 'printer.name' | translate }}</mat-label>
                 <input matInput [(ngModel)]="printer.name" [ngModelOptions]="{standalone: true}" (ngModelChange)="markDirty()">
               </mat-form-field>
 
               <mat-form-field appearance="outline">
-                <mat-label>Adres e-mail</mat-label>
+                <mat-label>{{ 'printer.email' | translate }}</mat-label>
                 <input matInput type="email" [(ngModel)]="printer.email" [ngModelOptions]="{standalone: true}" (ngModelChange)="markDirty()">
               </mat-form-field>
 
               <mat-slide-toggle [(ngModel)]="printer.include_email_body" [ngModelOptions]="{standalone: true}" (ngModelChange)="markDirty()">
-                Dołącz treść maila
+                {{ 'printer.includeBody' | translate }}
               </mat-slide-toggle>
             </div>
 
             <div class="printer-actions">
               <button mat-button color="warn" type="button" (click)="removePrinter(printer)">
                 <mat-icon>delete</mat-icon>
-                Usuń
+                {{ 'printer.delete' | translate }}
               </button>
               <button mat-raised-button color="primary" type="button" [disabled]="!isPrinterValid(printer)" (click)="savePrinter(printer)">
-                Zapisz
+                {{ 'printer.save' | translate }}
               </button>
             </div>
           </mat-card-content>
@@ -107,10 +111,15 @@ export class PrinterSettingsComponent implements OnInit {
     private authService = inject(AuthService);
     private snackBar = inject(MatSnackBar);
     private changeDetectorRef = inject(ChangeDetectorRef);
+    private languageService = inject(LanguageService);
+    private destroyRef = inject(DestroyRef);
 
     printerSettings: PrinterSetting[] = [];
 
     ngOnInit(): void {
+        this.languageService.language$
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.changeDetectorRef.markForCheck());
         this.loadPrinters();
     }
 
@@ -120,7 +129,7 @@ export class PrinterSettingsComponent implements OnInit {
                 this.printerSettings = settings.printer_settings;
                 this.changeDetectorRef.markForCheck();
             },
-            error: () => this.snackBar.open('Nie udało się pobrać drukarek', 'Zamknij', { duration: 5000 })
+            error: () => this.snackBar.open(this.languageService.translate('printer.loadError'), this.languageService.translate('common.close'), { duration: 5000 })
         });
     }
 
@@ -166,16 +175,16 @@ export class PrinterSettingsComponent implements OnInit {
                 const saved = response.printer_setting;
                 this.printerSettings = this.printerSettings.map((item) => item === printer ? saved : item);
                 this.changeDetectorRef.markForCheck();
-                this.snackBar.open(response.message, 'Zamknij', { duration: 3000 });
+                this.snackBar.open(response.message, this.languageService.translate('common.close'), { duration: 3000 });
             },
             error: (error) => {
-                this.snackBar.open(error.error?.message || error.error?.email?.[0] || 'Nie udało się zapisać drukarki', 'Zamknij', { duration: 5000 });
+                this.snackBar.open(error.error?.message || error.error?.email?.[0] || this.languageService.translate('printer.saveError'), this.languageService.translate('common.close'), { duration: 5000 });
             }
         });
     }
 
     removePrinter(printer: PrinterSetting): void {
-        if (!confirm(`Czy na pewno usunąć drukarkę "${printer.name || printer.email}"?`)) return;
+        if (!confirm(this.languageService.translate('printer.deleteConfirm', { name: printer.name || printer.email }))) return;
 
         if (!printer.id) {
             this.printerSettings = this.printerSettings.filter((item) => item !== printer);
@@ -187,9 +196,9 @@ export class PrinterSettingsComponent implements OnInit {
             next: (response) => {
                 this.printerSettings = this.printerSettings.filter((item) => item.id !== printer.id);
                 this.changeDetectorRef.markForCheck();
-                this.snackBar.open(response.message, 'Zamknij', { duration: 3000 });
+                this.snackBar.open(response.message, this.languageService.translate('common.close'), { duration: 3000 });
             },
-            error: () => this.snackBar.open('Nie udało się usunąć drukarki', 'Zamknij', { duration: 5000 })
+            error: () => this.snackBar.open(this.languageService.translate('printer.deleteError'), this.languageService.translate('common.close'), { duration: 5000 })
         });
     }
 }
