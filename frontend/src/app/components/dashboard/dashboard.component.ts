@@ -81,6 +81,14 @@ import { LicensesDialogComponent } from '../licenses-dialog/licenses-dialog.comp
             <mat-icon matListItemIcon>settings</mat-icon>
             <span matListItemTitle>{{ 'dashboard.printerSettings' | translate }}</span>
           </mat-list-item>
+          @if (user$ | async; as user) {
+            @if (user.is_admin) {
+              <mat-list-item routerLink="/dashboard/admin/users" routerLinkActive="active" (click)="sidenav.close()">
+                <mat-icon matListItemIcon>admin_panel_settings</mat-icon>
+                <span matListItemTitle>Użytkownicy</span>
+              </mat-list-item>
+            }
+          }
         </mat-nav-list>
       </mat-sidenav>
 
@@ -175,14 +183,13 @@ export class DashboardComponent implements OnInit {
   @ViewChild('sidenav') sidenav!: MatSidenav;
 
   authService = inject(AuthService);
+  readonly user$ = this.authService.user$;
   private languageService = inject(LanguageService);
   private router = inject(Router);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
 
-  ngOnInit(): void {
-    this.authService.checkAuth();
-  }
+  ngOnInit(): void { }
 
   openLicenses(): void {
     this.dialog.open(LicensesDialogComponent, {

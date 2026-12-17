@@ -29,14 +29,15 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'is_active' => false,
+            'is_admin' => false,
+            'activated_at' => null,
         ]);
 
-        $token = $user->createToken('auth-token')->plainTextToken;
-
         return response()->json([
-            'message' => 'User registered successfully',
+            'message' => 'Konto zostało utworzone i oczekuje na aktywację przez administratora.',
+            'pending_activation' => true,
             'user' => $user,
-            'token' => $token,
         ], 201);
     }
 
@@ -59,6 +60,13 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are invalid.'],
             ]);
+        }
+
+        if (!$user->is_active) {
+            return response()->json([
+                'message' => 'Twoje konto oczekuje na aktywację przez administratora. Nie możesz jeszcze korzystać z aplikacji.',
+                'code' => 'account_pending_activation',
+            ], 403);
         }
 
         $token = $user->createToken('auth-token')->plainTextToken;

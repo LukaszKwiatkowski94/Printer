@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { BehaviorSubject, Observable, tap, timeout } from 'rxjs';
 import { AuthResponse, LoginRequest, PrinterSetting, PrinterSettingRequest, PrinterSettings, RegisterRequest, User } from '../models/auth.model';
 import { environment } from '../../environments/environment';
 
@@ -21,13 +21,7 @@ export class AuthService {
      * Register new user
      */
     register(data: RegisterRequest): Observable<AuthResponse> {
-        return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, data).pipe(
-            tap((response) => {
-                this.setToken(response.token);
-                this.userSubject.next(response.user);
-                this.isAuthenticatedSubject.next(true);
-            })
-        );
+        return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, data);
     }
 
     /**
@@ -36,9 +30,11 @@ export class AuthService {
     login(data: LoginRequest): Observable<AuthResponse> {
         return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, data).pipe(
             tap((response) => {
-                this.setToken(response.token);
-                this.userSubject.next(response.user);
-                this.isAuthenticatedSubject.next(true);
+                if (response.token) {
+                    this.setToken(response.token);
+                    this.userSubject.next(response.user);
+                    this.isAuthenticatedSubject.next(true);
+                }
             })
         );
     }
@@ -48,10 +44,26 @@ export class AuthService {
      */
     me(): Observable<{ user: User }> {
         return this.http.get<{ user: User }>(`${this.apiUrl}/auth/me`).pipe(
+            timeout(10000),
             tap((response) => {
                 this.userSubject.next(response.user);
                 this.isAuthenticatedSubject.next(true);
             })
+        );
+    }
+
+    getCurrentUser(): User | null {
+        return this.userSubject.value;
+    }
+
+    getAdminUsers(): Observable<{ users: User[] }> {
+        return this.http.get<{ users: User[] }>(`${this.apiUrl}/admin/users`);
+    }
+
+    setUserActive(userId: number, isActive: boolean): Observable<{ message: string; user: User }> {
+        return this.http.patch<{ message: string; user: User }>(
+            `${this.apiUrl}/admin/users/${userId}/activation`,
+            { is_active: isActive }
         );
     }
 

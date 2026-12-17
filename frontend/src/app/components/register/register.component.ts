@@ -180,8 +180,12 @@ export class RegisterComponent {
     this.isLoading = true;
     this.authService.register(this.registerForm.value as any).subscribe({
       next: (response) => {
-        this.snackBar.open(this.languageService.translate('auth.registerSuccess') + ' ' + response.user.name, this.languageService.translate('common.close'), { duration: 3000 });
-        this.router.navigate(['/dashboard']);
+        this.snackBar.open(
+          'Twoje konto zostało utworzone i oczekuje na aktywację przez administratora.',
+          this.languageService.translate('common.close'),
+          { duration: 8000 }
+        );
+        this.router.navigate(['/login']);
       },
       error: (error) => {
         this.isLoading = false;

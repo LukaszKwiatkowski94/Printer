@@ -2,6 +2,9 @@ export interface User {
     id: number;
     name: string;
     email: string;
+    is_active: boolean;
+    is_admin: boolean;
+    activated_at?: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -9,7 +12,8 @@ export interface User {
 export interface AuthResponse {
     message: string;
     user: User;
-    token: string;
+    token?: string;
+    pending_activation?: boolean;
 }
 
 export interface LoginRequest {

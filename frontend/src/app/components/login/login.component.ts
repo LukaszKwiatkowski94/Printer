@@ -168,8 +168,10 @@ export class LoginComponent {
       },
       error: (error) => {
         this.isLoading = false;
-        const message = error.error?.email?.[0] || this.languageService.translate('auth.loginError');
-        this.snackBar.open(message, this.languageService.translate('common.close'), { duration: 5000 });
+        const message = error.error?.code === 'account_pending_activation'
+          ? 'Twoje konto oczekuje na aktywację przez administratora. Nie możesz jeszcze korzystać z aplikacji.'
+          : (error.error?.email?.[0] || this.languageService.translate('auth.loginError'));
+        this.snackBar.open(message, this.languageService.translate('common.close'), { duration: 8000 });
       }
     });
   }

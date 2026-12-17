@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './guards/auth.guard';
+import { adminGuard, authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
     {
@@ -48,6 +48,11 @@ export const routes: Routes = [
             {
                 path: 'documents/:id',
                 loadComponent: () => import('./components/document-preview/document-preview.component').then(m => m.DocumentPreviewComponent)
+            },
+            {
+                path: 'admin/users',
+                canActivate: [adminGuard],
+                loadComponent: () => import('./components/admin-users/admin-users.component').then(m => m.AdminUsersComponent)
             }
         ]
     },

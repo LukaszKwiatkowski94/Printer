@@ -24,6 +24,9 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'is_active',
+        'is_admin',
+        'activated_at',
         'printer_emails',
         'include_email_body',
     ];
@@ -47,7 +50,10 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'activated_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'is_admin' => 'boolean',
             'printer_emails' => 'array',
             'include_email_body' => 'boolean',
         ];
