@@ -10,9 +10,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->boolean('is_active')->default(false);
-            $table->boolean('is_admin')->default(false);
-            $table->timestamp('activated_at')->nullable();
+            if (! Schema::hasColumn('users', 'is_active')) {
+                $table->boolean('is_active')->default(false);
+            }
+
+            if (! Schema::hasColumn('users', 'is_admin')) {
+                $table->boolean('is_admin')->default(false);
+            }
+
+            if (! Schema::hasColumn('users', 'activated_at')) {
+                $table->timestamp('activated_at')->nullable();
+            }
         });
 
         DB::table('users')->update([
@@ -28,7 +36,13 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['is_active', 'is_admin', 'activated_at']);
+            $columns = array_filter([
+                'is_active' => Schema::hasColumn('users', 'is_active'),
+                'is_admin' => Schema::hasColumn('users', 'is_admin'),
+                'activated_at' => Schema::hasColumn('users', 'activated_at'),
+            ]);
+
+            $table->dropColumn(array_keys($columns));
         });
     }
 };
